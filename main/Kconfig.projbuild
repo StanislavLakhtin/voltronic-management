@@ -1,0 +1,79 @@
+menu "Voltronic node"
+
+config NODE_NAME
+    string "Node name: MQTT topic level and network host name"
+    default "inverter-node-1"
+
+menu "Wi-Fi"
+
+config NODE_WIFI_SSID
+    string "Network name (SSID)"
+    default ""
+
+config NODE_WIFI_PASSWORD
+    string "Password, empty for an open network"
+    default ""
+
+config NODE_WIFI_MAC
+    string "Station MAC address aa:bb:cc:dd:ee:ff, empty for the factory one"
+    default ""
+    help
+        A fixed address lets the hotspot let this node in without its login
+        page, and keeps working when the board is replaced. Use a locally
+        administered unicast address: second hex digit 2, 6, A or E,
+        for example 02:00:00:00:00:01.
+
+endmenu
+
+menu "MQTT"
+
+config NODE_MQTT_URI
+    string "Broker URI"
+    default "mqtt://homeassistant.local:1883"
+
+config NODE_MQTT_USERNAME
+    string "User name"
+    default ""
+
+config NODE_MQTT_PASSWORD
+    string "Password"
+    default ""
+
+config NODE_MQTT_TOPIC_PREFIX
+    string "Topic prefix"
+    default "solar"
+
+endmenu
+
+menu "Inverter bus"
+
+config NODE_SPI_PIN_MOSI
+    int "SPI MOSI pin"
+    default 23
+
+config NODE_SPI_PIN_MISO
+    int "SPI MISO pin"
+    default 19
+
+config NODE_SPI_PIN_SCLK
+    int "SPI SCLK pin"
+    default 18
+
+config NODE_SPI_PIN_CS
+    int "SPI chip select of the WCMCU-752"
+    default 5
+
+config NODE_SC16_XTAL_HZ
+    int "Crystal frequency of the WCMCU-752, Hz"
+    default 1843200
+    help
+        The node measures the real baud rate at start and prints the crystal
+        frequency that matches it, so a wrong value here shows up at once.
+
+config NODE_POLL_PERIOD_S
+    int "Seconds between live polls"
+    default 10
+
+endmenu
+
+endmenu

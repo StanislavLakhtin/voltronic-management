@@ -1,0 +1,12 @@
+# /opt/homeassistant/compose.yaml
+services:
+  homeassistant:
+    container_name: homeassistant
+    image: ghcr.io/home-assistant/home-assistant:stable
+    volumes:
+      - /opt/homeassistant/config:/config
+      - /etc/localtime:/etc/localtime:ro
+    # Host network: Home Assistant reaches Mosquitto at 127.0.0.1 and finds
+    # devices on the local network by itself.
+    network_mode: host
+    restart: unless-stopped

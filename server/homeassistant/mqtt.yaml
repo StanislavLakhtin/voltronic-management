@@ -1,0 +1,58 @@
+# /opt/homeassistant/config/mqtt.yaml, included from configuration.yaml with
+#   mqtt: !include mqtt.yaml
+# Hand-made sensors for one inverter until the node announces them itself.
+# QPIGS fields are counted from 0: value.split()[10] is the 11th field.
+sensor:
+  - name: "Inverter A battery charge"
+    unique_id: inverter_node_1_a_battery_charge
+    state_topic: "solar/inverter-node-1/A/QPIGS"
+    value_template: "{{ value.split()[10] | int }}"
+    unit_of_measurement: "%"
+    device_class: battery
+    state_class: measurement
+    availability_mode: all
+    availability:
+      - topic: "solar/inverter-node-1/status"
+      - topic: "solar/inverter-node-1/A/status"
+
+  - name: "Inverter A battery voltage"
+    unique_id: inverter_node_1_a_battery_voltage
+    state_topic: "solar/inverter-node-1/A/QPIGS"
+    value_template: "{{ value.split()[8] | float }}"
+    unit_of_measurement: "V"
+    device_class: voltage
+    state_class: measurement
+    availability_mode: all
+    availability:
+      - topic: "solar/inverter-node-1/status"
+      - topic: "solar/inverter-node-1/A/status"
+
+  - name: "Inverter A output power"
+    unique_id: inverter_node_1_a_output_power
+    state_topic: "solar/inverter-node-1/A/QPIGS"
+    value_template: "{{ value.split()[5] | int }}"
+    unit_of_measurement: "W"
+    device_class: power
+    state_class: measurement
+    availability_mode: all
+    availability:
+      - topic: "solar/inverter-node-1/status"
+      - topic: "solar/inverter-node-1/A/status"
+
+  - name: "Inverter A mode"
+    unique_id: inverter_node_1_a_mode
+    state_topic: "solar/inverter-node-1/A/QMOD"
+    availability_mode: all
+    availability:
+      - topic: "solar/inverter-node-1/status"
+      - topic: "solar/inverter-node-1/A/status"
+
+  - name: "Inverter node 1 Wi-Fi signal"
+    unique_id: inverter_node_1_rssi
+    state_topic: "solar/inverter-node-1/rssi"
+    unit_of_measurement: "dBm"
+    device_class: signal_strength
+    state_class: measurement
+    entity_category: diagnostic
+    availability:
+      - topic: "solar/inverter-node-1/status"

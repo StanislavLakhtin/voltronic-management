@@ -1,0 +1,9 @@
+# /etc/mosquitto/acl
+# Home Assistant sees and controls everything.
+user homeassistant
+topic readwrite #
+
+# Every node logs in with its own name (the node name from menuconfig) and may
+# write only under its own topics: one stolen node cannot pretend to be another.
+pattern readwrite solar/%u/#
+pattern readwrite homeassistant/+/%u/#
