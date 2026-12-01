@@ -51,8 +51,8 @@ sudo systemctl status mosquitto --no-pager
 локальной сети (подставьте свою):
 
 ```bash
-sudo ufw allow from 192.168.77.0/24 to any port 1883 proto tcp
-sudo ufw allow from 192.168.77.0/24 to any port 8123 proto tcp
+sudo ufw allow from 192.168.6.0/24 to any port 1883 proto tcp
+sudo ufw allow from 192.168.6.0/24 to any port 8123 proto tcp
 ```
 
 Проверка: в одном окне подписка, во втором — сообщение.

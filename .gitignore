@@ -7,3 +7,4 @@ signing_key.pem
 nodes/*
 !nodes/inverter-node-example.csv
 .DS_Store
+.idea/
