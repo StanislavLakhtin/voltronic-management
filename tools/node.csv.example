@@ -1,0 +1,13 @@
+# Settings of one node, written into it by tools/provision.sh.
+# Copy to nodes/<name>.csv (that folder is never committed) and fill in.
+# The node logs in to MQTT as the user named like the node: create it in
+# Mosquitto with the same password (server/README.md).
+# wifi_mac may stay empty: the board's factory address is used then.
+key,type,encoding,value
+node,namespace,,
+name,data,string,inverter-node-2
+wifi_ssid,data,string,OlzadiaSolar
+wifi_password,data,string,CHANGE-ME
+wifi_mac,data,string,
+mqtt_uri,data,string,mqtt://192.168.6.40:1883
+mqtt_password,data,string,CHANGE-ME

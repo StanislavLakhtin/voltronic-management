@@ -1,6 +1,8 @@
 #include "mqtt_link.h"
 
+#include <stdbool.h>
 #include <stdio.h>
+#include <string.h>
 
 #include "esp_log.h"
 #include "mqtt_client.h"
@@ -8,21 +10,58 @@
 static const char *TAG = "mqtt";
 
 #define TOPIC_MAX 96
-#define OUTBOX_LIMIT_BYTES (16 * 1024)   /* a few minutes of replies; older ones expire anyway */
+#define MESSAGE_MAX 256   /* the commands and addresses the node listens to are short */
+/*
+ * The outbox must take the whole Home Assistant description at once: it is
+ * queued inside the connect handler, before anything leaves, and is about
+ * 6 KB per port (19 KB for three). On top of it come the replies, which the
+ * library itself drops after 30 seconds, so a long outage cannot fill it.
+ */
+#define OUTBOX_LIMIT_BYTES (48 * 1024)
 
 static esp_mqtt_client_handle_t client;
+static mqtt_link_on_connect_t on_connect_hook;
+static mqtt_link_on_message_t on_message_hook;
+static volatile bool connected;
 static char base[TOPIC_MAX];             /* <prefix>/<node> */
 static char status_topic[TOPIC_MAX + sizeof "/status"];
+
+/* Hands a short, whole message to the hook as two strings. */
+static void deliver(const esp_mqtt_event_t *event)
+{
+    if (on_message_hook == NULL || event->current_data_offset != 0 || event->data_len != event->total_data_len) {
+        return;   /* longer than one piece: nothing the node listens to is that long */
+    }
+    char topic[TOPIC_MAX];
+    char payload[MESSAGE_MAX];
+    if (event->topic_len >= (int)sizeof topic || event->data_len >= (int)sizeof payload) {
+        ESP_LOGW(TAG, "message too long, ignored");
+        return;
+    }
+    memcpy(topic, event->topic, event->topic_len);
+    topic[event->topic_len] = '\0';
+    memcpy(payload, event->data, event->data_len);
+    payload[event->data_len] = '\0';
+    on_message_hook(topic, payload);
+}
 
 static void on_event(void *arg, esp_event_base_t event_base, int32_t id, void *data)
 {
     switch ((esp_mqtt_event_id_t)id) {
         case MQTT_EVENT_CONNECTED:
             ESP_LOGI(TAG, "connected to broker");
+            connected = true;
             esp_mqtt_client_enqueue(client, status_topic, "online", 0, 1, 1, true);
+            if (on_connect_hook != NULL) {
+                on_connect_hook();
+            }
             break;
         case MQTT_EVENT_DISCONNECTED:
+            connected = false;
             ESP_LOGW(TAG, "broker lost, replies wait in the outbox");
+            break;
+        case MQTT_EVENT_DATA:
+            deliver(data);
             break;
         case MQTT_EVENT_ERROR: {
             /* Only codes: the error event may carry broker text, never print it whole. */
@@ -36,16 +75,24 @@ static void on_event(void *arg, esp_event_base_t event_base, int32_t id, void *d
     }
 }
 
-esp_err_t mqtt_link_start(const char *node_name)
+esp_err_t mqtt_link_start(const settings_t *settings, mqtt_link_on_connect_t on_connect,
+                          mqtt_link_on_message_t on_message)
 {
-    snprintf(base, sizeof base, "%s/%s", CONFIG_NODE_MQTT_TOPIC_PREFIX, node_name);
+    const char *prefix = CONFIG_NODE_MQTT_TOPIC_PREFIX;
+    if (prefix[0] == '\0' || strspn(prefix, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_") != strlen(prefix)) {
+        ESP_LOGE(TAG, "topic prefix may hold only letters, digits, '-' and '_'");
+        return ESP_ERR_INVALID_ARG;
+    }
+    on_connect_hook = on_connect;
+    on_message_hook = on_message;
+    snprintf(base, sizeof base, "%s/%s", prefix, settings->name);
     snprintf(status_topic, sizeof status_topic, "%s/status", base);
 
     const esp_mqtt_client_config_t config = {
-        .broker.address.uri = CONFIG_NODE_MQTT_URI,
-        .credentials.username = CONFIG_NODE_MQTT_USERNAME,
-        .credentials.client_id = node_name,
-        .credentials.authentication.password = CONFIG_NODE_MQTT_PASSWORD,
+        .broker.address.uri = settings->mqtt_uri,
+        .credentials.username = settings->name,
+        .credentials.client_id = settings->name,
+        .credentials.authentication.password = settings->mqtt_password,
         .session.last_will = {
             .topic = status_topic,
             .msg = "offline",
@@ -54,18 +101,35 @@ esp_err_t mqtt_link_start(const char *node_name)
         },
         .outbox.limit = OUTBOX_LIMIT_BYTES,
     };
-    client = esp_mqtt_client_init(&config);
+    client = esp_mqtt_client_init(&config);   /* copies the strings */
     if (client == NULL) {
-        ESP_LOGE(TAG, "client not created: check the broker URI in menuconfig");
+        ESP_LOGE(TAG, "client not created: check mqtt_uri in the node's settings");
         return ESP_ERR_INVALID_ARG;
     }
     esp_mqtt_client_register_event(client, ESP_EVENT_ANY_ID, on_event, NULL);
     return esp_mqtt_client_start(client);   /* connects and reconnects on its own */
 }
 
+const char *mqtt_link_base(void)
+{
+    return base;
+}
+
+bool mqtt_link_connected(void)
+{
+    return connected;
+}
+
+void mqtt_link_subscribe(const char *topic)
+{
+    if (esp_mqtt_client_subscribe(client, topic, 1) < 0) {
+        ESP_LOGW(TAG, "cannot subscribe to %s", topic);
+    }
+}
+
 void mqtt_link_publish(const char *subtopic, const char *payload)
 {
-    if (client == NULL) {   /* no broker configured: the console still shows everything */
+    if (client == NULL) {   /* no network: the console still shows everything */
         return;
     }
     char topic[TOPIC_MAX + 32];
@@ -73,4 +137,24 @@ void mqtt_link_publish(const char *subtopic, const char *payload)
     if (esp_mqtt_client_enqueue(client, topic, payload, 0, 0, 1, true) < 0) {
         ESP_LOGW(TAG, "outbox full, dropped %s", topic);
     }
+}
+
+void mqtt_link_publish_config(const char *topic, const char *payload)
+{
+    if (client == NULL) {
+        return;
+    }
+    if (esp_mqtt_client_enqueue(client, topic, payload, 0, 1, 1, true) < 0) {
+        ESP_LOGW(TAG, "outbox full, dropped %s", topic);
+    }
+}
+
+bool mqtt_link_send(const char *subtopic, const char *data, size_t len)
+{
+    if (client == NULL || !connected) {
+        return false;
+    }
+    char topic[TOPIC_MAX + 32];
+    snprintf(topic, sizeof topic, "%s/%s", base, subtopic);
+    return esp_mqtt_client_publish(client, topic, data, (int)len, 0, 0) >= 0;
 }

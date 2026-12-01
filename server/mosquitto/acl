@@ -7,3 +7,7 @@ topic readwrite #
 # write only under its own topics: one stolen node cannot pretend to be another.
 pattern readwrite solar/%u/#
 pattern readwrite homeassistant/+/%u/#
+
+# The newest firmware's address and version, published by tools/release.sh as
+# homeassistant: every node may read them, none may change them.
+pattern read solar/firmware/#

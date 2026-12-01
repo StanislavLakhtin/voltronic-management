@@ -1,0 +1,277 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1220" height="860" viewBox="0 0 1220 860" font-family="Helvetica, Arial, sans-serif"><defs><marker id="arrow-1f5fbf" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f5fbf"/></marker><marker id="arrow-7a3fb0" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7a3fb0"/></marker><marker id="arrow-fafafa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#fafafa"/></marker><marker id="arrow-666" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#666"/></marker><marker id="arrow-333" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#333"/></marker><marker id="arrow-1b7f3b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1b7f3b"/></marker><marker id="arrow-c62828" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c62828"/></marker></defs><rect width="1220" height="860" fill="white"/><text x="40" y="30" font-size="18" text-anchor="start" font-weight="bold" fill="#222">Узел инверторов: одна коробка, три порта</text>
+<polyline points="470,25 496,25" fill="none" stroke="#1b7f3b" stroke-width="3"/>
+<text x="502" y="29" font-size="12" text-anchor="start" font-weight="normal" fill="#222">RS-232 (±5…9 В)</text>
+<polyline points="620,25 646,25" fill="none" stroke="#1f5fbf" stroke-width="3"/>
+<text x="652" y="29" font-size="12" text-anchor="start" font-weight="normal" fill="#222">TTL 3.3 В</text>
+<polyline points="770,25 796,25" fill="none" stroke="#7a3fb0" stroke-width="3"/>
+<text x="802" y="29" font-size="12" text-anchor="start" font-weight="normal" fill="#222">SPI</text>
+<polyline points="920,25 946,25" fill="none" stroke="#c62828" stroke-width="3"/>
+<text x="952" y="29" font-size="12" text-anchor="start" font-weight="normal" fill="#222">питание</text>
+<rect x="40" y="60" width="130" height="160" rx="6" fill="#fafafa" stroke="#333" stroke-width="1.5"/>
+<text x="105.0" y="80" font-size="14" text-anchor="middle" font-weight="bold" fill="#222">RJ45 A</text>
+<text x="105.0" y="96" font-size="11" text-anchor="middle" font-weight="normal" fill="#666">патч-корд к инвертору</text>
+<circle cx="170" cy="120" r="3.5" fill="#333"/>
+<text x="162" y="124" font-size="12" text-anchor="end" font-weight="normal" fill="#222">6 приём инв.</text>
+<circle cx="170" cy="150" r="3.5" fill="#333"/>
+<text x="162" y="154" font-size="12" text-anchor="end" font-weight="normal" fill="#222">3 передача инв.</text>
+<circle cx="170" cy="180" r="3.5" fill="#333"/>
+<text x="162" y="184" font-size="12" text-anchor="end" font-weight="normal" fill="#222">5 земля</text>
+<circle cx="170" cy="210" r="3.5" fill="#333"/>
+<text x="162" y="214" font-size="12" text-anchor="end" font-weight="normal" fill="#222">2 +12 В</text>
+<rect x="300" y="60" width="160" height="160" rx="6" fill="#fafafa" stroke="#333" stroke-width="1.5"/>
+<text x="380.0" y="80" font-size="14" text-anchor="middle" font-weight="bold" fill="#222">MAX3232 № 1</text>
+<text x="308" y="98" font-size="11" text-anchor="start" font-weight="normal" fill="#666">RS232</text>
+<text x="452" y="98" font-size="11" text-anchor="end" font-weight="normal" fill="#666">TTL</text>
+<circle cx="300" cy="120" r="3.5" fill="#333"/>
+<text x="308" y="124" font-size="12" text-anchor="start" font-weight="normal" fill="#222">выход</text>
+<circle cx="300" cy="150" r="3.5" fill="#333"/>
+<text x="308" y="154" font-size="12" text-anchor="start" font-weight="normal" fill="#222">вход</text>
+<circle cx="300" cy="180" r="3.5" fill="#333"/>
+<text x="308" y="184" font-size="12" text-anchor="start" font-weight="normal" fill="#222">−</text>
+<circle cx="300" cy="210" r="3.5" fill="#333"/>
+<text x="308" y="214" font-size="12" text-anchor="start" font-weight="normal" fill="#222">+</text>
+<circle cx="460" cy="120" r="3.5" fill="#333"/>
+<text x="452" y="124" font-size="12" text-anchor="end" font-weight="normal" fill="#222">вход</text>
+<circle cx="460" cy="150" r="3.5" fill="#333"/>
+<text x="452" y="154" font-size="12" text-anchor="end" font-weight="normal" fill="#222">выход</text>
+<circle cx="460" cy="180" r="3.5" fill="#333"/>
+<text x="452" y="184" font-size="12" text-anchor="end" font-weight="normal" fill="#222">+</text>
+<circle cx="460" cy="210" r="3.5" fill="#333"/>
+<text x="452" y="214" font-size="12" text-anchor="end" font-weight="normal" fill="#222">−</text>
+<polyline points="300,120 170,120" fill="none" stroke="#1b7f3b" stroke-width="2" marker-end="url(#arrow-1b7f3b)"/>
+<polyline points="170,150 300,150" fill="none" stroke="#1b7f3b" stroke-width="2" marker-end="url(#arrow-1b7f3b)"/>
+<polyline points="170,180 300,180" fill="none" stroke="#555" stroke-width="1.5"/>
+<polyline points="170,210 184,210" fill="none" stroke="#c62828" stroke-width="1.5"/>
+<rect x="184" y="201" width="58" height="18" rx="9" fill="white" stroke="#c62828" stroke-width="1.5"/>
+<text x="213.0" y="214" font-size="11" text-anchor="middle" font-weight="bold" fill="#c62828">+12 В A</text>
+<text x="318" y="214" font-size="11" text-anchor="start" font-weight="normal" fill="#222"></text>
+<text x="350" y="214" font-size="11" fill="#c62828">← никуда!</text>
+<polyline points="460,180 474,180" fill="none" stroke="#d46b08" stroke-width="1.5"/>
+<rect x="474" y="171" width="30" height="18" rx="9" fill="white" stroke="#d46b08" stroke-width="1.5"/>
+<text x="489.0" y="184" font-size="11" text-anchor="middle" font-weight="bold" fill="#d46b08">3V3</text>
+<polyline points="460,210 474,210" fill="none" stroke="#555" stroke-width="1.5"/>
+<rect x="474" y="201" width="30" height="18" rx="9" fill="white" stroke="#555" stroke-width="1.5"/>
+<text x="489.0" y="214" font-size="11" text-anchor="middle" font-weight="bold" fill="#555">GND</text>
+<rect x="40" y="260" width="130" height="160" rx="6" fill="#fafafa" stroke="#333" stroke-width="1.5"/>
+<text x="105.0" y="280" font-size="14" text-anchor="middle" font-weight="bold" fill="#222">RJ45 B</text>
+<text x="105.0" y="296" font-size="11" text-anchor="middle" font-weight="normal" fill="#666">патч-корд к инвертору</text>
+<circle cx="170" cy="320" r="3.5" fill="#333"/>
+<text x="162" y="324" font-size="12" text-anchor="end" font-weight="normal" fill="#222">6 приём инв.</text>
+<circle cx="170" cy="350" r="3.5" fill="#333"/>
+<text x="162" y="354" font-size="12" text-anchor="end" font-weight="normal" fill="#222">3 передача инв.</text>
+<circle cx="170" cy="380" r="3.5" fill="#333"/>
+<text x="162" y="384" font-size="12" text-anchor="end" font-weight="normal" fill="#222">5 земля</text>
+<circle cx="170" cy="410" r="3.5" fill="#333"/>
+<text x="162" y="414" font-size="12" text-anchor="end" font-weight="normal" fill="#222">2 +12 В</text>
+<rect x="300" y="260" width="160" height="160" rx="6" fill="#fafafa" stroke="#333" stroke-width="1.5"/>
+<text x="380.0" y="280" font-size="14" text-anchor="middle" font-weight="bold" fill="#222">MAX3232 № 2</text>
+<text x="308" y="298" font-size="11" text-anchor="start" font-weight="normal" fill="#666">RS232</text>
+<text x="452" y="298" font-size="11" text-anchor="end" font-weight="normal" fill="#666">TTL</text>
+<circle cx="300" cy="320" r="3.5" fill="#333"/>
+<text x="308" y="324" font-size="12" text-anchor="start" font-weight="normal" fill="#222">выход</text>
+<circle cx="300" cy="350" r="3.5" fill="#333"/>
+<text x="308" y="354" font-size="12" text-anchor="start" font-weight="normal" fill="#222">вход</text>
+<circle cx="300" cy="380" r="3.5" fill="#333"/>
+<text x="308" y="384" font-size="12" text-anchor="start" font-weight="normal" fill="#222">−</text>
+<circle cx="300" cy="410" r="3.5" fill="#333"/>
+<text x="308" y="414" font-size="12" text-anchor="start" font-weight="normal" fill="#222">+</text>
+<circle cx="460" cy="320" r="3.5" fill="#333"/>
+<text x="452" y="324" font-size="12" text-anchor="end" font-weight="normal" fill="#222">вход</text>
+<circle cx="460" cy="350" r="3.5" fill="#333"/>
+<text x="452" y="354" font-size="12" text-anchor="end" font-weight="normal" fill="#222">выход</text>
+<circle cx="460" cy="380" r="3.5" fill="#333"/>
+<text x="452" y="384" font-size="12" text-anchor="end" font-weight="normal" fill="#222">+</text>
+<circle cx="460" cy="410" r="3.5" fill="#333"/>
+<text x="452" y="414" font-size="12" text-anchor="end" font-weight="normal" fill="#222">−</text>
+<polyline points="300,320 170,320" fill="none" stroke="#1b7f3b" stroke-width="2" marker-end="url(#arrow-1b7f3b)"/>
+<polyline points="170,350 300,350" fill="none" stroke="#1b7f3b" stroke-width="2" marker-end="url(#arrow-1b7f3b)"/>
+<polyline points="170,380 300,380" fill="none" stroke="#555" stroke-width="1.5"/>
+<polyline points="170,410 184,410" fill="none" stroke="#c62828" stroke-width="1.5"/>
+<rect x="184" y="401" width="58" height="18" rx="9" fill="white" stroke="#c62828" stroke-width="1.5"/>
+<text x="213.0" y="414" font-size="11" text-anchor="middle" font-weight="bold" fill="#c62828">+12 В B</text>
+<text x="318" y="414" font-size="11" text-anchor="start" font-weight="normal" fill="#222"></text>
+<text x="350" y="414" font-size="11" fill="#c62828">← никуда!</text>
+<polyline points="460,380 474,380" fill="none" stroke="#d46b08" stroke-width="1.5"/>
+<rect x="474" y="371" width="30" height="18" rx="9" fill="white" stroke="#d46b08" stroke-width="1.5"/>
+<text x="489.0" y="384" font-size="11" text-anchor="middle" font-weight="bold" fill="#d46b08">3V3</text>
+<polyline points="460,410 474,410" fill="none" stroke="#555" stroke-width="1.5"/>
+<rect x="474" y="401" width="30" height="18" rx="9" fill="white" stroke="#555" stroke-width="1.5"/>
+<text x="489.0" y="414" font-size="11" text-anchor="middle" font-weight="bold" fill="#555">GND</text>
+<rect x="40" y="460" width="130" height="160" rx="6" fill="#fafafa" stroke="#333" stroke-width="1.5"/>
+<text x="105.0" y="480" font-size="14" text-anchor="middle" font-weight="bold" fill="#222">RJ45 C</text>
+<text x="105.0" y="496" font-size="11" text-anchor="middle" font-weight="normal" fill="#666">патч-корд к инвертору</text>
+<circle cx="170" cy="520" r="3.5" fill="#333"/>
+<text x="162" y="524" font-size="12" text-anchor="end" font-weight="normal" fill="#222">6 приём инв.</text>
+<circle cx="170" cy="550" r="3.5" fill="#333"/>
+<text x="162" y="554" font-size="12" text-anchor="end" font-weight="normal" fill="#222">3 передача инв.</text>
+<circle cx="170" cy="580" r="3.5" fill="#333"/>
+<text x="162" y="584" font-size="12" text-anchor="end" font-weight="normal" fill="#222">5 земля</text>
+<circle cx="170" cy="610" r="3.5" fill="#333"/>
+<text x="162" y="614" font-size="12" text-anchor="end" font-weight="normal" fill="#222">2 +12 В</text>
+<rect x="300" y="460" width="160" height="160" rx="6" fill="#fafafa" stroke="#333" stroke-width="1.5"/>
+<text x="380.0" y="480" font-size="14" text-anchor="middle" font-weight="bold" fill="#222">MAX3232 № 3</text>
+<text x="308" y="498" font-size="11" text-anchor="start" font-weight="normal" fill="#666">RS232</text>
+<text x="452" y="498" font-size="11" text-anchor="end" font-weight="normal" fill="#666">TTL</text>
+<circle cx="300" cy="520" r="3.5" fill="#333"/>
+<text x="308" y="524" font-size="12" text-anchor="start" font-weight="normal" fill="#222">выход</text>
+<circle cx="300" cy="550" r="3.5" fill="#333"/>
+<text x="308" y="554" font-size="12" text-anchor="start" font-weight="normal" fill="#222">вход</text>
+<circle cx="300" cy="580" r="3.5" fill="#333"/>
+<text x="308" y="584" font-size="12" text-anchor="start" font-weight="normal" fill="#222">−</text>
+<circle cx="300" cy="610" r="3.5" fill="#333"/>
+<text x="308" y="614" font-size="12" text-anchor="start" font-weight="normal" fill="#222">+</text>
+<circle cx="460" cy="520" r="3.5" fill="#333"/>
+<text x="452" y="524" font-size="12" text-anchor="end" font-weight="normal" fill="#222">вход</text>
+<circle cx="460" cy="550" r="3.5" fill="#333"/>
+<text x="452" y="554" font-size="12" text-anchor="end" font-weight="normal" fill="#222">выход</text>
+<circle cx="460" cy="580" r="3.5" fill="#333"/>
+<text x="452" y="584" font-size="12" text-anchor="end" font-weight="normal" fill="#222">+</text>
+<circle cx="460" cy="610" r="3.5" fill="#333"/>
+<text x="452" y="614" font-size="12" text-anchor="end" font-weight="normal" fill="#222">−</text>
+<polyline points="300,520 170,520" fill="none" stroke="#1b7f3b" stroke-width="2" marker-end="url(#arrow-1b7f3b)"/>
+<polyline points="170,550 300,550" fill="none" stroke="#1b7f3b" stroke-width="2" marker-end="url(#arrow-1b7f3b)"/>
+<polyline points="170,580 300,580" fill="none" stroke="#555" stroke-width="1.5"/>
+<polyline points="170,610 184,610" fill="none" stroke="#c62828" stroke-width="1.5"/>
+<rect x="184" y="601" width="58" height="18" rx="9" fill="white" stroke="#c62828" stroke-width="1.5"/>
+<text x="213.0" y="614" font-size="11" text-anchor="middle" font-weight="bold" fill="#c62828">+12 В C</text>
+<text x="318" y="614" font-size="11" text-anchor="start" font-weight="normal" fill="#222"></text>
+<text x="350" y="614" font-size="11" fill="#c62828">← никуда!</text>
+<polyline points="460,580 474,580" fill="none" stroke="#d46b08" stroke-width="1.5"/>
+<rect x="474" y="571" width="30" height="18" rx="9" fill="white" stroke="#d46b08" stroke-width="1.5"/>
+<text x="489.0" y="584" font-size="11" text-anchor="middle" font-weight="bold" fill="#d46b08">3V3</text>
+<polyline points="460,610 474,610" fill="none" stroke="#555" stroke-width="1.5"/>
+<rect x="474" y="601" width="30" height="18" rx="9" fill="white" stroke="#555" stroke-width="1.5"/>
+<text x="489.0" y="614" font-size="11" text-anchor="middle" font-weight="bold" fill="#555">GND</text>
+<rect x="600" y="60" width="180" height="360" rx="6" fill="#fafafa" stroke="#333" stroke-width="1.5"/>
+<text x="690.0" y="80" font-size="14" text-anchor="middle" font-weight="bold" fill="#222">WCMCU-752</text>
+<text x="690.0" y="96" font-size="11" text-anchor="middle" font-weight="normal" fill="#666">SC16IS752</text>
+<circle cx="600" cy="120" r="3.5" fill="#333"/>
+<text x="608" y="124" font-size="12" text-anchor="start" font-weight="normal" fill="#222">TXA</text>
+<circle cx="600" cy="150" r="3.5" fill="#333"/>
+<text x="608" y="154" font-size="12" text-anchor="start" font-weight="normal" fill="#222">RXA</text>
+<circle cx="600" cy="320" r="3.5" fill="#333"/>
+<text x="608" y="324" font-size="12" text-anchor="start" font-weight="normal" fill="#222">TXB</text>
+<circle cx="600" cy="350" r="3.5" fill="#333"/>
+<text x="608" y="354" font-size="12" text-anchor="start" font-weight="normal" fill="#222">RXB</text>
+<polyline points="600,120 460,120" fill="none" stroke="#1f5fbf" stroke-width="2" marker-end="url(#arrow-1f5fbf)"/>
+<polyline points="460,150 600,150" fill="none" stroke="#1f5fbf" stroke-width="2" marker-end="url(#arrow-1f5fbf)"/>
+<polyline points="600,320 460,320" fill="none" stroke="#1f5fbf" stroke-width="2" marker-end="url(#arrow-1f5fbf)"/>
+<polyline points="460,350 600,350" fill="none" stroke="#1f5fbf" stroke-width="2" marker-end="url(#arrow-1f5fbf)"/>
+<circle cx="780" cy="110" r="3.5" fill="#333"/>
+<text x="772" y="114" font-size="12" text-anchor="end" font-weight="normal" fill="#222">SI (A1/SI)</text>
+<circle cx="780" cy="140" r="3.5" fill="#333"/>
+<text x="772" y="144" font-size="12" text-anchor="end" font-weight="normal" fill="#222">SO (NC/SO)</text>
+<circle cx="780" cy="170" r="3.5" fill="#333"/>
+<text x="772" y="174" font-size="12" text-anchor="end" font-weight="normal" fill="#222">SCLK</text>
+<circle cx="780" cy="200" r="3.5" fill="#333"/>
+<text x="772" y="204" font-size="12" text-anchor="end" font-weight="normal" fill="#222">CS (A0/CS)</text>
+<circle cx="780" cy="250" r="3.5" fill="#333"/>
+<text x="772" y="254" font-size="12" text-anchor="end" font-weight="normal" fill="#222">VCC</text>
+<polyline points="780,250 794,250" fill="none" stroke="#d46b08" stroke-width="1.5"/>
+<rect x="794" y="241" width="30" height="18" rx="9" fill="white" stroke="#d46b08" stroke-width="1.5"/>
+<text x="809.0" y="254" font-size="11" text-anchor="middle" font-weight="bold" fill="#d46b08">3V3</text>
+<circle cx="780" cy="280" r="3.5" fill="#333"/>
+<text x="772" y="284" font-size="12" text-anchor="end" font-weight="normal" fill="#222">GND</text>
+<polyline points="780,280 794,280" fill="none" stroke="#555" stroke-width="1.5"/>
+<rect x="794" y="271" width="30" height="18" rx="9" fill="white" stroke="#555" stroke-width="1.5"/>
+<text x="809.0" y="284" font-size="11" text-anchor="middle" font-weight="bold" fill="#555">GND</text>
+<circle cx="780" cy="310" r="3.5" fill="#333"/>
+<text x="772" y="314" font-size="12" text-anchor="end" font-weight="normal" fill="#222">I2C/SPI</text>
+<polyline points="780,310 794,310" fill="none" stroke="#555" stroke-width="1.5"/>
+<rect x="794" y="301" width="30" height="18" rx="9" fill="white" stroke="#555" stroke-width="1.5"/>
+<text x="809.0" y="314" font-size="11" text-anchor="middle" font-weight="bold" fill="#555">GND</text>
+<circle cx="780" cy="340" r="3.5" fill="#333"/>
+<text x="772" y="344" font-size="12" text-anchor="end" font-weight="normal" fill="#222">SDA</text>
+<polyline points="780,340 794,340" fill="none" stroke="#555" stroke-width="1.5"/>
+<rect x="794" y="331" width="30" height="18" rx="9" fill="white" stroke="#555" stroke-width="1.5"/>
+<text x="809.0" y="344" font-size="11" text-anchor="middle" font-weight="bold" fill="#555">GND</text>
+<circle cx="780" cy="370" r="3.5" fill="#333"/>
+<text x="772" y="374" font-size="12" text-anchor="end" font-weight="normal" fill="#222">RESET</text>
+<polyline points="780,370 794,370" fill="none" stroke="#d46b08" stroke-width="1.5"/>
+<rect x="794" y="361" width="30" height="18" rx="9" fill="white" stroke="#d46b08" stroke-width="1.5"/>
+<text x="809.0" y="374" font-size="11" text-anchor="middle" font-weight="bold" fill="#d46b08">3V3</text>
+<text x="690" y="405" font-size="11" text-anchor="middle" font-weight="normal" fill="#666">IRQ, GPIO, RTS, CTS — свободны</text>
+<rect x="940" y="60" width="180" height="560" rx="6" fill="#fafafa" stroke="#333" stroke-width="1.5"/>
+<text x="1030.0" y="80" font-size="14" text-anchor="middle" font-weight="bold" fill="#222">ESP32 NodeMCU-32</text>
+<text x="1030.0" y="96" font-size="11" text-anchor="middle" font-weight="normal" fill="#666">ESP32-WROOM-32</text>
+<circle cx="940" cy="110" r="3.5" fill="#333"/>
+<text x="948" y="114" font-size="12" text-anchor="start" font-weight="normal" fill="#222">P23</text>
+<circle cx="940" cy="140" r="3.5" fill="#333"/>
+<text x="948" y="144" font-size="12" text-anchor="start" font-weight="normal" fill="#222">P19</text>
+<circle cx="940" cy="170" r="3.5" fill="#333"/>
+<text x="948" y="174" font-size="12" text-anchor="start" font-weight="normal" fill="#222">P18</text>
+<circle cx="940" cy="200" r="3.5" fill="#333"/>
+<text x="948" y="204" font-size="12" text-anchor="start" font-weight="normal" fill="#222">P5</text>
+<polyline points="940,110 780,110" fill="none" stroke="#7a3fb0" stroke-width="2" marker-end="url(#arrow-7a3fb0)"/>
+<polyline points="780,140 940,140" fill="none" stroke="#7a3fb0" stroke-width="2" marker-end="url(#arrow-7a3fb0)"/>
+<polyline points="940,170 780,170" fill="none" stroke="#7a3fb0" stroke-width="2" marker-end="url(#arrow-7a3fb0)"/>
+<polyline points="940,200 780,200" fill="none" stroke="#7a3fb0" stroke-width="2" marker-end="url(#arrow-7a3fb0)"/>
+<circle cx="940" cy="520" r="3.5" fill="#333"/>
+<text x="948" y="524" font-size="12" text-anchor="start" font-weight="normal" fill="#222">P17  TX порта C</text>
+<circle cx="940" cy="550" r="3.5" fill="#333"/>
+<text x="948" y="554" font-size="12" text-anchor="start" font-weight="normal" fill="#222">P16  RX порта C</text>
+<polyline points="940,520 460,520" fill="none" stroke="#1f5fbf" stroke-width="2" marker-end="url(#arrow-1f5fbf)"/>
+<polyline points="460,550 940,550" fill="none" stroke="#1f5fbf" stroke-width="2" marker-end="url(#arrow-1f5fbf)"/>
+<circle cx="1120" cy="280" r="3.5" fill="#333"/>
+<text x="1112" y="284" font-size="12" text-anchor="end" font-weight="normal" fill="#222">3V3</text>
+<circle cx="1120" cy="320" r="3.5" fill="#333"/>
+<text x="1112" y="324" font-size="12" text-anchor="end" font-weight="normal" fill="#222">GND</text>
+<circle cx="1120" cy="360" r="3.5" fill="#333"/>
+<text x="1112" y="364" font-size="12" text-anchor="end" font-weight="normal" fill="#222">5V (VIN)</text>
+<polyline points="1120,280 1134,280" fill="none" stroke="#d46b08" stroke-width="1.5"/>
+<rect x="1134" y="271" width="30" height="18" rx="9" fill="white" stroke="#d46b08" stroke-width="1.5"/>
+<text x="1149.0" y="284" font-size="11" text-anchor="middle" font-weight="bold" fill="#d46b08">3V3</text>
+<polyline points="1120,320 1134,320" fill="none" stroke="#555" stroke-width="1.5"/>
+<rect x="1134" y="311" width="30" height="18" rx="9" fill="white" stroke="#555" stroke-width="1.5"/>
+<text x="1149.0" y="324" font-size="11" text-anchor="middle" font-weight="bold" fill="#555">GND</text>
+<text x="1030" y="440" font-size="11" text-anchor="middle" font-weight="normal" fill="#666">USB: прошивка и журнал</text>
+<text x="1030" y="456" font-size="11" text-anchor="middle" font-weight="normal" fill="#666">P25, P34: запас (UART1)</text>
+<text x="40" y="672" font-size="14" text-anchor="start" font-weight="bold" fill="#222">Питание</text>
+<text x="700" y="672" font-size="12" text-anchor="start" font-weight="normal" fill="#666">Одинаковые метки 3V3, GND, +12 В соединены между собой.</text>
+<text x="700" y="690" font-size="12" text-anchor="start" font-weight="normal" fill="#666">GND — общая земля: ESP32, WCMCU-752, MAX3232, контакты 5 трёх гнёзд.</text>
+<polyline points="150,710 136,710" fill="none" stroke="#c62828" stroke-width="1.5"/>
+<rect x="78" y="701" width="58" height="18" rx="9" fill="white" stroke="#c62828" stroke-width="1.5"/>
+<text x="107.0" y="714" font-size="11" text-anchor="middle" font-weight="bold" fill="#c62828">+12 В A</text>
+<polyline points="150,710 205,710" fill="none" stroke="#c62828" stroke-width="2"/>
+<polygon points="205,701 205,719 223,710" fill="#c62828"/>
+<polyline points="225,701 225,719" fill="none" stroke="#c62828" stroke-width="3"/>
+<polyline points="225,710 280,710" fill="none" stroke="#c62828" stroke-width="2"/>
+<circle cx="280" cy="710" r="3.5" fill="#c62828"/>
+<polyline points="150,750 136,750" fill="none" stroke="#c62828" stroke-width="1.5"/>
+<rect x="78" y="741" width="58" height="18" rx="9" fill="white" stroke="#c62828" stroke-width="1.5"/>
+<text x="107.0" y="754" font-size="11" text-anchor="middle" font-weight="bold" fill="#c62828">+12 В B</text>
+<polyline points="150,750 205,750" fill="none" stroke="#c62828" stroke-width="2"/>
+<polygon points="205,741 205,759 223,750" fill="#c62828"/>
+<polyline points="225,741 225,759" fill="none" stroke="#c62828" stroke-width="3"/>
+<polyline points="225,750 280,750" fill="none" stroke="#c62828" stroke-width="2"/>
+<circle cx="280" cy="750" r="3.5" fill="#c62828"/>
+<polyline points="150,790 136,790" fill="none" stroke="#c62828" stroke-width="1.5"/>
+<rect x="78" y="781" width="58" height="18" rx="9" fill="white" stroke="#c62828" stroke-width="1.5"/>
+<text x="107.0" y="794" font-size="11" text-anchor="middle" font-weight="bold" fill="#c62828">+12 В C</text>
+<polyline points="150,790 205,790" fill="none" stroke="#c62828" stroke-width="2"/>
+<polygon points="205,781 205,799 223,790" fill="#c62828"/>
+<polyline points="225,781 225,799" fill="none" stroke="#c62828" stroke-width="3"/>
+<polyline points="225,790 280,790" fill="none" stroke="#c62828" stroke-width="2"/>
+<circle cx="280" cy="790" r="3.5" fill="#c62828"/>
+<polyline points="280,710 280,790" fill="none" stroke="#c62828" stroke-width="2"/>
+<polyline points="280,750 400,750" fill="none" stroke="#c62828" stroke-width="2" marker-end="url(#arrow-c62828)"/>
+<text x="195" y="830" font-size="11" text-anchor="start" font-weight="normal" fill="#666">диоды Шоттки SS34 или 1N5819, полоска (катод) вправо</text>
+<text x="195" y="846" font-size="11" text-anchor="start" font-weight="normal" fill="#c62828">пока диодов нет: только +12 В A напрямую, B и C не подключать</text>
+<rect x="400" y="690" width="270" height="110" rx="6" fill="#fafafa" stroke="#333" stroke-width="1.5"/>
+<text x="535.0" y="710" font-size="14" text-anchor="middle" font-weight="bold" fill="#222">TPS54560</text>
+<text x="535.0" y="726" font-size="11" text-anchor="middle" font-weight="normal" fill="#666">перемычка выхода на 5 В, EN свободен</text>
+<circle cx="400" cy="750" r="3.5" fill="#333"/>
+<text x="408" y="754" font-size="12" text-anchor="start" font-weight="normal" fill="#222">VIN+</text>
+<circle cx="400" cy="785" r="3.5" fill="#333"/>
+<text x="408" y="789" font-size="12" text-anchor="start" font-weight="normal" fill="#222">VIN−</text>
+<polyline points="400,785 386,785" fill="none" stroke="#555" stroke-width="1.5"/>
+<rect x="356" y="776" width="30" height="18" rx="9" fill="white" stroke="#555" stroke-width="1.5"/>
+<text x="371.0" y="789" font-size="11" text-anchor="middle" font-weight="bold" fill="#555">GND</text>
+<circle cx="670" cy="730" r="3.5" fill="#333"/>
+<text x="662" y="734" font-size="12" text-anchor="end" font-weight="normal" fill="#222">OUT+ 5 В</text>
+<circle cx="670" cy="770" r="3.5" fill="#333"/>
+<text x="662" y="774" font-size="12" text-anchor="end" font-weight="normal" fill="#222">OUT−</text>
+<polyline points="670,770 684,770" fill="none" stroke="#555" stroke-width="1.5"/>
+<rect x="684" y="761" width="30" height="18" rx="9" fill="white" stroke="#555" stroke-width="1.5"/>
+<text x="699.0" y="774" font-size="11" text-anchor="middle" font-weight="bold" fill="#555">GND</text>
+<polyline points="670,730 1180,730 1180,360 1120,360" fill="none" stroke="#c62828" stroke-width="2" marker-end="url(#arrow-c62828)"/></svg>
