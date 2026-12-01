@@ -1,5 +1,5 @@
 # Settings of one node, written into it by tools/provision.sh.
-# Copy to nodes/<name>.csv (that folder is never committed) and fill in.
+# Copy to nodes/<name>.csv and fill in; only this example is ever committed.
 # The node logs in to MQTT as the user named like the node: create it in
 # Mosquitto with the same password (server/README.md).
 # wifi_mac may stay empty: the board's factory address is used then.

@@ -3,4 +3,7 @@ sdkconfig
 sdkconfig.old
 managed_components/
 signing_key.pem
-nodes/
+# Node settings hold passwords: only the example is kept
+nodes/*
+!nodes/inverter-node-example.csv
+.DS_Store

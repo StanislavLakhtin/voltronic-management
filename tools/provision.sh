@@ -5,7 +5,7 @@
 #   . ~/esp/esp-idf/export.sh
 #   tools/provision.sh nodes/inverter-node-1.csv [serial port]
 #
-# The settings file format is in tools/node.csv.example.
+# The settings file format is in nodes/inverter-node-example.csv.
 set -eu
 
 csv=${1:?usage: tools/provision.sh <settings file> [serial port]}
