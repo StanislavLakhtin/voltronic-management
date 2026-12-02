@@ -23,3 +23,10 @@ size_t pi30_frame(const char *command, uint8_t *out, size_t out_size);
 pi30_status_t pi30_check(const uint8_t *raw, size_t len, char *payload, size_t payload_size);
 
 const char *pi30_status_name(pi30_status_t status);
+
+/*
+ * Names of the warnings set in a QPIWS reply ("1" per raised warning, bit 0
+ * first), in bit order. Bits that tell nothing at this plant are skipped.
+ * Returns how many names were put into names (at most max).
+ */
+size_t pi30_warnings(const char *qpiws, const char **names, size_t max);

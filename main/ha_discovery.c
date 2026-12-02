@@ -47,51 +47,13 @@ static const qpigs_sensor_t QPIGS_SENSORS[] = {
     {"solar_power",               "Solar power",               19, "W",   "power",          0},
 };
 
-/*
- * QPIWS answers a string of '0' and '1', one character per warning, bit 0
- * first. NULL marks a bit that tells nothing here: reserved by the protocol,
- * or always on at this plant, where it would only hide real warnings.
- * Bits 30 and 31 are reserved and left out.
- */
-static const char *const QPIWS_WARNINGS[] = {
-    NULL,   /* 0: on at night on the GD11048MHB, probably no solar input; not confirmed */
-    "Inverter fault",
-    "Bus voltage high",
-    "Bus voltage low",
-    "Bus soft start failed",
-    NULL,   /* 5: line fail, always on: the grid never reaches the inverter input */
-    "Output short circuit",
-    "Output voltage low",
-    "Output voltage high",
-    "Over temperature",
-    "Fan locked",
-    "Battery voltage high",
-    "Battery low",
-    NULL,   /* 13: reserved */
-    "Battery under shutdown",
-    NULL,   /* 15: reserved */
-    "Overload",
-    "Memory fault",
-    "Inverter over current",
-    "Inverter soft start failed",
-    "Self test failed",
-    "Output DC voltage high",
-    "Battery disconnected",
-    "Current sensor failed",
-    "Battery short circuit",
-    "Power limit",
-    "Solar voltage high",
-    "Charger overload fault",
-    "Charger overload",
-    "Battery too low to charge",
-};
-
 #define COUNT(array) (sizeof(array) / sizeof((array)[0]))
 
-/* QMOD answers one letter. */
+/* QMOD answers one letter; an unknown one is shown as it came. */
 #define MODE_TEMPLATE                                                              \
     "{{ {'P': 'Power on', 'S': 'Standby', 'L': 'Line', 'B': 'Battery', "           \
-    "'F': 'Fault', 'H': 'Power saving', 'D': 'Shutdown'}.get(value, value) }}"
+    "'F': 'Fault', 'D': 'Shutdown', 'C': 'Charge', 'Y': 'Bypass', 'E': 'Eco', "    \
+    "'H': 'Power saving'}.get(value, value) }}"
 
 /* Text that grows by printf and remembers if it ever ran out of room. */
 typedef struct {
@@ -123,35 +85,22 @@ static void publish(const char *node_name, const char *object, const payload_t *
 }
 
 /*
- * Template text that walks the warnings set in a QPIWS reply, binding the
- * index to i. The caller writes the loop body and closes it, so the "Problem"
- * and "Warnings" entities agree by construction.
+ * Problem (on/off, for automations) and Warnings (their names, for people),
+ * both read from the list the node decodes, <base>/<port>/warnings. Problem also
+ * carries the list as an attribute, so its own card says what the problem is.
+ * A state longer than 255 characters is refused, so the text is cut.
  */
-static void add_warning_loop(payload_t *p)
-{
-    add(p, "{%% set names = [");
-    for (size_t i = 0; i < COUNT(QPIWS_WARNINGS); i++) {
-        add(p, "%s'%s'", i == 0 ? "" : ", ", QPIWS_WARNINGS[i] != NULL ? QPIWS_WARNINGS[i] : "");
-    }
-    add(p, "] %%}{%% for i in range(names | count) if names[i] and value[i:i+1] == '1' %%}");
-}
-
-/* Problem (on/off, for automations) and Warnings (their names, for people). */
 static void add_warnings(payload_t *p, const char *node_name, const char *base, char channel)
 {
     add(p, "\"problem\":{\"platform\":\"binary_sensor\",\"unique_id\":\"%s_%c_problem\",\"name\":\"Problem\","
-           "\"device_class\":\"problem\",\"state_topic\":\"%s/%c/QPIWS\",\"value_template\":\"",
-        node_name, channel, base, channel);
-    add_warning_loop(p);
-    add(p, "{%% if loop.first %%}ON{%% endif %%}{%% else %%}OFF{%% endfor %%}\"},");
-
-    /* A state longer than 255 characters is refused, so the list is cut. */
+           "\"device_class\":\"problem\",\"state_topic\":\"%s/%c/warnings\","
+           "\"value_template\":\"{{ 'ON' if value_json.warnings else 'OFF' }}\","
+           "\"json_attributes_topic\":\"%s/%c/warnings\"},",
+        node_name, channel, base, channel, base, channel);
     add(p, "\"warnings\":{\"platform\":\"sensor\",\"unique_id\":\"%s_%c_warnings\",\"name\":\"Warnings\","
-           "\"state_topic\":\"%s/%c/QPIWS\",\"value_template\":\"{%% set text %%}",
+           "\"state_topic\":\"%s/%c/warnings\","
+           "\"value_template\":\"{{ (value_json.warnings | join(', ') or 'No warnings')[:255] }}\"},",
         node_name, channel, base, channel);
-    add_warning_loop(p);
-    add(p, "{{ names[i] }}{{ ', ' if not loop.last else '' }}{%% else %%}None{%% endfor %%}"
-           "{%% endset %%}{{ text[:255] }}\"},");
 }
 
 /*
@@ -214,7 +163,7 @@ static void announce_node(payload_t *p, const char *node_name, const char *base)
     publish(node_name, "node", p);
 }
 
-/* One inverter: every sensor reads QPIGS by default; warnings read QPIWS, the mode reads QMOD. */
+/* One inverter: every sensor reads QPIGS by default; warnings read the node's list, the mode reads QMOD. */
 static void announce_inverter(payload_t *p, const char *node_name, const char *base, char channel)
 {
     p->len = 0;

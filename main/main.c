@@ -10,6 +10,7 @@
  *                                 gateway, disconnects, network, addresses
  *   <prefix>/<node>/A/status      online | offline: did the inverter on port A answer this cycle
  *   <prefix>/<node>/A/QPIGS       reply text as the inverter sent it, without '(' and CRC
+ *   <prefix>/<node>/A/warnings    the QPIWS reply decoded: {"warnings":["Battery low", …]}
  *   <prefix>/<node>/log           everything the console prints, see remote_console.h
  *   <prefix>/<node>/firmware      installed version and update progress, see firmware.h
  *   homeassistant/device/<node>/… sensor descriptions for Home Assistant, see ha_discovery.c
@@ -22,6 +23,7 @@
 #include <inttypes.h>
 #include <stdbool.h>
 #include <stdio.h>
+#include <string.h>
 
 #include "esp_check.h"
 #include "esp_log.h"
@@ -68,6 +70,25 @@ static void print_raw(const uint8_t *raw, size_t len)
     }
 }
 
+/* The warnings raised in a QPIWS reply, by name; an empty list when all is well. */
+static void publish_warnings(char port, const char *qpiws)
+{
+    const char *names[32];
+    size_t count = pi30_warnings(qpiws, names, COUNT(names));
+
+    char json[1024];   /* every name at once fits with room to spare */
+    size_t len = (size_t)snprintf(json, sizeof json, "{\"warnings\":[");
+    for (size_t i = 0; i < count && len < sizeof json; i++) {
+        len += (size_t)snprintf(json + len, sizeof json - len, "%s\"%s\"", i == 0 ? "" : ",", names[i]);
+    }
+    if (len < sizeof json) {
+        snprintf(json + len, sizeof json - len, "]}");
+    }
+    char subtopic[16];
+    snprintf(subtopic, sizeof subtopic, "%c/warnings", port);
+    mqtt_link_publish(subtopic, json);
+}
+
 /* Sends one command, prints the outcome, publishes a valid reply; true if the inverter answered. */
 static bool ask(const port_t *port, const char *command)
 {
@@ -92,6 +113,9 @@ static bool ask(const port_t *port, const char *command)
             char subtopic[16];
             snprintf(subtopic, sizeof subtopic, "%c/%s", port->name, command);
             mqtt_link_publish(subtopic, text);
+            if (strcmp(command, "QPIWS") == 0) {
+                publish_warnings(port->name, text);
+            }
             return true;
         }
         case PI30_NAK:

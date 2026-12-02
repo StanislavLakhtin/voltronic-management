@@ -108,12 +108,20 @@ esp_err_t wifi_start(const settings_t *settings)
     ESP_ERROR_CHECK(esp_event_handler_register(IP_EVENT, IP_EVENT_STA_GOT_IP, on_event, NULL));
     ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_STA));
 
+    /* A refused address must not take a remote node off the network: it keeps
+     * the board's own address then, and stays reachable for logs and updates. */
     uint8_t mac[6];
-    if (settings->wifi_mac[0] == '\0') {
-        esp_wifi_get_mac(WIFI_IF_STA, mac);
-    } else if (!parse_mac(settings->wifi_mac, mac) || esp_wifi_set_mac(WIFI_IF_STA, mac) != ESP_OK) {
-        ESP_LOGE(TAG, "MAC \"%s\" is not a valid unicast address", settings->wifi_mac);
-        return ESP_ERR_INVALID_ARG;
+    esp_wifi_get_mac(WIFI_IF_STA, mac);
+    if (settings->wifi_mac[0] != '\0') {
+        uint8_t wanted[6];
+        esp_err_t err = parse_mac(settings->wifi_mac, wanted)
+                      ? esp_wifi_set_mac(WIFI_IF_STA, wanted) : ESP_ERR_INVALID_ARG;
+        if (err == ESP_OK) {
+            memcpy(mac, wanted, sizeof mac);
+        } else {
+            ESP_LOGE(TAG, "MAC \"%s\" refused (%s), keeping the board's own " MACSTR,
+                     settings->wifi_mac, esp_err_to_name(err), MAC2STR(mac));
+        }
     }
     ESP_LOGI(TAG, "station MAC " MACSTR ", joining \"%s\"", MAC2STR(mac), settings->wifi_ssid);
 

@@ -83,3 +83,55 @@ const char *pi30_status_name(pi30_status_t status)
     }
     return "?";
 }
+
+/*
+ * QPIWS answers a string of '0' and '1', one character per warning, bit 0
+ * first. NULL marks a bit that tells nothing here: reserved by the protocol,
+ * or always on at this plant, where it would only hide real warnings.
+ * Bits 30 and 31 are reserved and left out.
+ */
+static const char *const QPIWS_WARNINGS[] = {
+    NULL,   /* 0: on at night on the GD11048MHB, probably no solar input; not confirmed */
+    "Inverter fault",
+    "Bus voltage high",
+    "Bus voltage low",
+    "Bus soft start failed",
+    NULL,   /* 5: line fail, always on: the grid never reaches the inverter input */
+    "Output short circuit",
+    "Output voltage low",
+    "Output voltage high",
+    "Over temperature",
+    "Fan locked",
+    "Battery voltage high",
+    "Battery low",
+    NULL,   /* 13: reserved */
+    "Battery under shutdown",
+    NULL,   /* 15: reserved */
+    "Overload",
+    "Memory fault",
+    "Inverter over current",
+    "Inverter soft start failed",
+    "Self test failed",
+    "Output DC voltage high",
+    "Battery disconnected",
+    "Current sensor failed",
+    "Battery short circuit",
+    "Power limit",
+    "Solar voltage high",
+    "Charger overload fault",
+    "Charger overload",
+    "Battery too low to charge",
+};
+
+#define COUNT(array) (sizeof(array) / sizeof((array)[0]))
+
+size_t pi30_warnings(const char *qpiws, const char **names, size_t max)
+{
+    size_t n = 0;
+    for (size_t i = 0; i < COUNT(QPIWS_WARNINGS) && qpiws[i] != '\0' && n < max; i++) {
+        if (QPIWS_WARNINGS[i] != NULL && qpiws[i] == '1') {
+            names[n++] = QPIWS_WARNINGS[i];
+        }
+    }
+    return n;
+}

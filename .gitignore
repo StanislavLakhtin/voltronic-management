@@ -8,3 +8,4 @@ nodes/*
 !nodes/inverter-node-example.csv
 .DS_Store
 .idea/
+cmake-build-*/
