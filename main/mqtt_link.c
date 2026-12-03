@@ -12,10 +12,9 @@ static const char *TAG = "mqtt";
 #define TOPIC_MAX 96
 #define MESSAGE_MAX 256   /* the commands and addresses the node listens to are short */
 /*
- * The outbox must take the whole Home Assistant description at once: it is
- * queued inside the connect handler, before anything leaves, and is about
- * 6 KB per port (19 KB for three). On top of it come the replies, which the
- * library itself drops after 30 seconds, so a long outage cannot fill it.
+ * The outbox holds only what is queued inside the connect handler: the online
+ * status and the whole Home Assistant description, about 6 KB per port (19 KB
+ * for three). Readings never go there: see mqtt_link_publish.
  */
 #define OUTBOX_LIMIT_BYTES (48 * 1024)
 
@@ -58,7 +57,7 @@ static void on_event(void *arg, esp_event_base_t event_base, int32_t id, void *d
             break;
         case MQTT_EVENT_DISCONNECTED:
             connected = false;
-            ESP_LOGW(TAG, "broker lost, replies wait in the outbox");
+            ESP_LOGW(TAG, "broker lost, readings are not sent until it is back");
             break;
         case MQTT_EVENT_DATA:
             deliver(data);
@@ -127,16 +126,22 @@ void mqtt_link_subscribe(const char *topic)
     }
 }
 
+/*
+ * Sent at once from the caller's task, never through the outbox. The library's
+ * own task takes one queued message per pass and then waits up to a second for
+ * the broker, which answers nothing to QoS 0: about one message a second, less
+ * than three busy ports produce, and the rest expire unsent. Without a broker a
+ * reading is dropped: the next cycle brings a fresh one, and a stale one sent
+ * late could overwrite it.
+ */
 void mqtt_link_publish(const char *subtopic, const char *payload)
 {
-    if (client == NULL) {   /* no network: the console still shows everything */
+    if (client == NULL || !connected) {   /* the console still shows everything */
         return;
     }
     char topic[TOPIC_MAX + 32];
     snprintf(topic, sizeof topic, "%s/%s", base, subtopic);
-    if (esp_mqtt_client_enqueue(client, topic, payload, 0, 0, 1, true) < 0) {
-        ESP_LOGW(TAG, "outbox full, dropped %s", topic);
-    }
+    esp_mqtt_client_publish(client, topic, payload, 0, 0, 1);
 }
 
 void mqtt_link_publish_config(const char *topic, const char *payload)

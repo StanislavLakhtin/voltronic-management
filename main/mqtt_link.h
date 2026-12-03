@@ -32,8 +32,8 @@ bool mqtt_link_connected(void);
 void mqtt_link_subscribe(const char *topic);
 
 /*
- * Hands a retained message to the client's outbox and returns at once: the
- * client task sends it when the broker is reachable. Never blocks the poller.
+ * Sends a retained message right away from the calling task; without a broker
+ * the message is dropped, since the next cycle brings a fresher one.
  */
 void mqtt_link_publish(const char *subtopic, const char *payload);
 
