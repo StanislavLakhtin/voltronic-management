@@ -12,6 +12,16 @@
 static const char *TAG = "discovery";
 
 #define DISCOVERY_PREFIX "homeassistant"
+
+/*
+ * What Home Assistant says about the hardware. The node and the inverters it
+ * watches carry the plant's brand: the owner sees his own inverters by name.
+ * The model is one for every port, since every inverter of this plant is a
+ * GD11048MHB; a node on other inverters needs it changed and a rebuild. The
+ * inverter's own QMN answer does not help: it reports the maker's base model.
+ */
+#define BRAND "Solar Leader"
+#define INVERTER_MODEL "GD11048MHB"
 #define PAYLOAD_MAX 8192
 
 /*
@@ -131,7 +141,8 @@ static const wifi_sensor_t WIFI_SENSORS[] = {
 static void announce_node(payload_t *p, const char *node_name, const char *base)
 {
     p->len = 0;
-    add(p, "{\"device\":{\"identifiers\":[\"%s\"],\"name\":\"%s\",\"model\":\"ESP32 + SC16IS752\",\"sw_version\":\"%s\"},",
+    add(p, "{\"device\":{\"identifiers\":[\"%s\"],\"name\":\"%s\",\"manufacturer\":\"" BRAND "\","
+           "\"model\":\"Inverter monitor\",\"sw_version\":\"%s\"},",
         node_name, node_name, esp_app_get_description()->version);
     add(p, "\"origin\":{\"name\":\"voltronic-node\"},");
     add(p, "\"state_topic\":\"%s/wifi\",", base);
@@ -167,8 +178,9 @@ static void announce_node(payload_t *p, const char *node_name, const char *base)
 static void announce_inverter(payload_t *p, const char *node_name, const char *base, char channel)
 {
     p->len = 0;
-    add(p, "{\"device\":{\"identifiers\":[\"%s_%c\"],\"name\":\"%s %c\",\"model\":\"Voltronic PI30\","
-           "\"via_device\":\"%s\"},", node_name, channel, node_name, channel, node_name);
+    add(p, "{\"device\":{\"identifiers\":[\"%s_%c\"],\"name\":\"%s %c\",\"manufacturer\":\"" BRAND "\","
+           "\"model\":\"" INVERTER_MODEL "\",\"via_device\":\"%s\"},",
+        node_name, channel, node_name, channel, node_name);
     add(p, "\"origin\":{\"name\":\"voltronic-node\"},");
     add(p, "\"state_topic\":\"%s/%c/QPIGS\",", base, channel);
     add(p, "\"availability_mode\":\"all\",\"availability\":[{\"topic\":\"%s/status\"},{\"topic\":\"%s/%c/status\"}],",

@@ -37,11 +37,23 @@ static uint8_t address(uint8_t reg, uint8_t channel, bool read)
     return (read ? 0x80 : 0x00) | (uint8_t)((reg & 0x0F) << 3) | (uint8_t)((channel & 0x03) << 1);
 }
 
+/*
+ * The only way to the chip. ESP-IDF does not guard polling transactions on one
+ * device from several tasks, and channels A and B share this device.
+ */
+static esp_err_t transmit(const sc16is752_t *chip, spi_transaction_t *t)
+{
+    xSemaphoreTake(chip->lock, portMAX_DELAY);
+    esp_err_t err = spi_device_polling_transmit(chip->spi, t);
+    xSemaphoreGive(chip->lock);
+    return err;
+}
+
 static esp_err_t reg_write(const sc16is752_t *chip, uint8_t reg, uint8_t channel, uint8_t value)
 {
     uint8_t tx[2] = {address(reg, channel, false), value};
     spi_transaction_t t = {.length = 16, .tx_buffer = tx};
-    return spi_device_polling_transmit(chip->spi, &t);
+    return transmit(chip, &t);
 }
 
 static esp_err_t reg_read(const sc16is752_t *chip, uint8_t reg, uint8_t channel, uint8_t *value)
@@ -49,7 +61,7 @@ static esp_err_t reg_read(const sc16is752_t *chip, uint8_t reg, uint8_t channel,
     uint8_t tx[2] = {address(reg, channel, true), 0};
     uint8_t rx[2] = {0};
     spi_transaction_t t = {.length = 16, .tx_buffer = tx, .rx_buffer = rx};
-    esp_err_t err = spi_device_polling_transmit(chip->spi, &t);
+    esp_err_t err = transmit(chip, &t);
     *value = rx[1];
     return err;
 }
@@ -76,6 +88,7 @@ esp_err_t sc16is752_open(sc16is752_t *chip, const sc16is752_config_t *config)
     };
     ESP_RETURN_ON_ERROR(spi_bus_add_device(config->host, &device, &chip->spi), TAG, "add device");
     chip->xtal_hz = config->xtal_hz;
+    chip->lock = xSemaphoreCreateMutexStatic(&chip->lock_storage);
 
     for (uint8_t channel = 0; channel < 2; channel++) {
         uint8_t echo = 0;
@@ -146,7 +159,7 @@ esp_err_t sc16is752_write(const sc16is752_t *chip, uint8_t channel, const uint8_
     tx[0] = address(REG_RHR_THR, channel, false);
     memcpy(&tx[1], data, len);
     spi_transaction_t t = {.length = 8 * (1 + len), .tx_buffer = tx};
-    return spi_device_polling_transmit(chip->spi, &t);
+    return transmit(chip, &t);
 }
 
 size_t sc16is752_read_until(const sc16is752_t *chip, uint8_t channel, uint8_t terminator,

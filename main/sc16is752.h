@@ -5,12 +5,20 @@
 
 #include "driver/spi_master.h"
 #include "esp_err.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/semphr.h"
 
-/* Minimal SC16IS752 driver over SPI: one chip, two UART channels (0 = A, 1 = B). */
+/*
+ * Minimal SC16IS752 driver over SPI: one chip, two UART channels (0 = A, 1 = B).
+ * The two channels may be used from two tasks at once: every SPI exchange holds
+ * the chip's lock, since both channels go through one SPI device.
+ */
 
 typedef struct {
     spi_device_handle_t spi;
     uint32_t xtal_hz;
+    SemaphoreHandle_t lock;
+    StaticSemaphore_t lock_storage;
 } sc16is752_t;
 
 typedef struct {
