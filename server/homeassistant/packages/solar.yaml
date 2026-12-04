@@ -56,9 +56,9 @@ template:
         device_class: power
         state_class: measurement
         icon: >-
-          {{ 'mdi:battery-arrow-up' if this.state | float(0) >= 0 else 'mdi:battery-arrow-down' }}
+          {{ 'mdi:battery-arrow-down' if this.state | float(0) > 0 else 'mdi:battery-arrow-up' }}
         state: |-
-          {% set amps = (['sensor.inverter_node_1_a_battery_charge_current', 'sensor.inverter_node_1_b_battery_charge_current', 'sensor.inverter_node_1_c_battery_charge_current'] | select('has_value') | map('states') | map('float') | sum) - (['sensor.inverter_node_1_a_battery_discharge_current', 'sensor.inverter_node_1_b_battery_discharge_current', 'sensor.inverter_node_1_c_battery_discharge_current'] | select('has_value') | map('states') | map('float') | sum) %}
+          {% set amps = (['sensor.inverter_node_1_a_battery_discharge_current', 'sensor.inverter_node_1_b_battery_discharge_current', 'sensor.inverter_node_1_c_battery_discharge_current'] | select('has_value') | map('states') | map('float') | sum) - (['sensor.inverter_node_1_a_battery_charge_current', 'sensor.inverter_node_1_b_battery_charge_current', 'sensor.inverter_node_1_c_battery_charge_current'] | select('has_value') | map('states') | map('float') | sum) %}
           {{ (amps * (['sensor.inverter_node_1_a_battery_voltage', 'sensor.inverter_node_1_b_battery_voltage', 'sensor.inverter_node_1_c_battery_voltage'] | select('has_value') | map('states') | map('float') | average(default=0))) | round(0) }}
         availability: >-
           {{ ['sensor.inverter_node_1_a_battery_voltage', 'sensor.inverter_node_1_b_battery_voltage', 'sensor.inverter_node_1_c_battery_voltage'] | select('has_value') | list | count > 0 }}
@@ -117,9 +117,9 @@ template:
         device_class: power
         state_class: measurement
         icon: >-
-          {{ 'mdi:battery-arrow-up' if this.state | float(0) >= 0 else 'mdi:battery-arrow-down' }}
+          {{ 'mdi:battery-arrow-down' if this.state | float(0) > 0 else 'mdi:battery-arrow-up' }}
         state: |-
-          {% set amps = (['sensor.inverter_node_2_a_battery_charge_current', 'sensor.inverter_node_2_b_battery_charge_current', 'sensor.inverter_node_2_c_battery_charge_current'] | select('has_value') | map('states') | map('float') | sum) - (['sensor.inverter_node_2_a_battery_discharge_current', 'sensor.inverter_node_2_b_battery_discharge_current', 'sensor.inverter_node_2_c_battery_discharge_current'] | select('has_value') | map('states') | map('float') | sum) %}
+          {% set amps = (['sensor.inverter_node_2_a_battery_discharge_current', 'sensor.inverter_node_2_b_battery_discharge_current', 'sensor.inverter_node_2_c_battery_discharge_current'] | select('has_value') | map('states') | map('float') | sum) - (['sensor.inverter_node_2_a_battery_charge_current', 'sensor.inverter_node_2_b_battery_charge_current', 'sensor.inverter_node_2_c_battery_charge_current'] | select('has_value') | map('states') | map('float') | sum) %}
           {{ (amps * (['sensor.inverter_node_2_a_battery_voltage', 'sensor.inverter_node_2_b_battery_voltage', 'sensor.inverter_node_2_c_battery_voltage'] | select('has_value') | map('states') | map('float') | average(default=0))) | round(0) }}
         availability: >-
           {{ ['sensor.inverter_node_2_a_battery_voltage', 'sensor.inverter_node_2_b_battery_voltage', 'sensor.inverter_node_2_c_battery_voltage'] | select('has_value') | list | count > 0 }}
@@ -178,9 +178,9 @@ template:
         device_class: power
         state_class: measurement
         icon: >-
-          {{ 'mdi:battery-arrow-up' if this.state | float(0) >= 0 else 'mdi:battery-arrow-down' }}
+          {{ 'mdi:battery-arrow-down' if this.state | float(0) > 0 else 'mdi:battery-arrow-up' }}
         state: |-
-          {% set amps = (['sensor.inverter_node_3_a_battery_charge_current', 'sensor.inverter_node_3_b_battery_charge_current', 'sensor.inverter_node_3_c_battery_charge_current'] | select('has_value') | map('states') | map('float') | sum) - (['sensor.inverter_node_3_a_battery_discharge_current', 'sensor.inverter_node_3_b_battery_discharge_current', 'sensor.inverter_node_3_c_battery_discharge_current'] | select('has_value') | map('states') | map('float') | sum) %}
+          {% set amps = (['sensor.inverter_node_3_a_battery_discharge_current', 'sensor.inverter_node_3_b_battery_discharge_current', 'sensor.inverter_node_3_c_battery_discharge_current'] | select('has_value') | map('states') | map('float') | sum) - (['sensor.inverter_node_3_a_battery_charge_current', 'sensor.inverter_node_3_b_battery_charge_current', 'sensor.inverter_node_3_c_battery_charge_current'] | select('has_value') | map('states') | map('float') | sum) %}
           {{ (amps * (['sensor.inverter_node_3_a_battery_voltage', 'sensor.inverter_node_3_b_battery_voltage', 'sensor.inverter_node_3_c_battery_voltage'] | select('has_value') | map('states') | map('float') | average(default=0))) | round(0) }}
         availability: >-
           {{ ['sensor.inverter_node_3_a_battery_voltage', 'sensor.inverter_node_3_b_battery_voltage', 'sensor.inverter_node_3_c_battery_voltage'] | select('has_value') | list | count > 0 }}

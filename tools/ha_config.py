@@ -117,14 +117,16 @@ def group_sensors(g):
         },
         {
             # One battery for the group: what flows in or out of it is the sum over
-            # the three inverters. Positive while charging, negative while discharging.
+            # the three inverters. Seen from the load, as Home Assistant's energy
+            # dashboard expects: positive while the battery gives power, negative
+            # while it charges, so that load ≈ solar + battery minus the losses.
             "name": f"{g.title} battery power",
             "unique_id": f"solar_{g.id}_battery_power",
             "unit_of_measurement": "W",
             "device_class": "power",
             "state_class": "measurement",
-            "icon": "{{ 'mdi:battery-arrow-up' if this.state | float(0) >= 0 else 'mdi:battery-arrow-down' }}",
-            "state": (f"{{% set amps = ({values(charge)} | sum) - ({values(discharge)} | sum) %}}\n"
+            "icon": "{{ 'mdi:battery-arrow-down' if this.state | float(0) > 0 else 'mdi:battery-arrow-up' }}",
+            "state": (f"{{% set amps = ({values(discharge)} | sum) - ({values(charge)} | sum) %}}\n"
                       f"{{{{ (amps * ({values(volts)} | average(default=0))) | round(0) }}}}"),
             "availability": any_value(volts),
         },
@@ -197,7 +199,7 @@ def group_section(g):
                           {"from": 50, "color": "var(--green-color)"}],
              "grid_options": {"columns": 6, "rows": 2}},
             tile(g.own("battery voltage"), "Battery voltage", "teal"),
-            tile(g.own("battery power"), "Battery flow", "green"),
+            tile(g.own("battery power"), "Battery output", "green"),
             tile(g.own("solar power"), "Solar", "amber"),
             tile(g.own("load"), "Load", "blue"),
             {"type": "markdown", "content": INVERTER_TABLE.replace("NODE", g.node),
@@ -218,7 +220,7 @@ def history_section(g):
             {"type": "history-graph", "title": "Power", "hours_to_show": 24,
              "entities": [{"entity": g.own("solar power"), "name": "Solar"},
                           {"entity": g.own("load"), "name": "Load"},
-                          {"entity": g.own("battery power"), "name": "Battery flow"}],
+                          {"entity": g.own("battery power"), "name": "Battery output"}],
              "grid_options": {"columns": 12}},
         ],
     }

@@ -124,7 +124,7 @@ views:
             color: teal
           - type: tile
             entity: sensor.group_1_battery_power
-            name: "Battery flow"
+            name: "Battery output"
             color: green
           - type: tile
             entity: sensor.group_1_solar_power
@@ -203,7 +203,7 @@ views:
             color: teal
           - type: tile
             entity: sensor.group_2_battery_power
-            name: "Battery flow"
+            name: "Battery output"
             color: green
           - type: tile
             entity: sensor.group_2_solar_power
@@ -282,7 +282,7 @@ views:
             color: teal
           - type: tile
             entity: sensor.group_3_battery_power
-            name: "Battery flow"
+            name: "Battery output"
             color: green
           - type: tile
             entity: sensor.group_3_solar_power
@@ -335,7 +335,7 @@ views:
               - entity: sensor.group_1_load
                 name: Load
               - entity: sensor.group_1_battery_power
-                name: "Battery flow"
+                name: "Battery output"
             grid_options:
               columns: 12
       - type: grid
@@ -362,7 +362,7 @@ views:
               - entity: sensor.group_2_load
                 name: Load
               - entity: sensor.group_2_battery_power
-                name: "Battery flow"
+                name: "Battery output"
             grid_options:
               columns: 12
       - type: grid
@@ -389,7 +389,7 @@ views:
               - entity: sensor.group_3_load
                 name: Load
               - entity: sensor.group_3_battery_power
-                name: "Battery flow"
+                name: "Battery output"
             grid_options:
               columns: 12
   - title: Nodes
