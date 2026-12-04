@@ -1,0 +1,284 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 1060" width="1400" height="1060" font-family="Helvetica, Arial, sans-serif" font-size="13">
+  <!-- ATS control box: ESP32, the repeating block for 4 groups, ATS terminals, power. See docs/ats-control.md. -->
+  <defs>
+    <style>
+      .box { fill: #fff; stroke: #333; stroke-width: 1.5; }
+      .chip { fill: #eef5ff; stroke: #333; stroke-width: 1.5; }
+      .mod { fill: #fdf6e3; stroke: #333; stroke-width: 1.5; }
+      .ats { fill: #fbeeee; stroke: #333; stroke-width: 1.5; }
+      .w { stroke: #333; stroke-width: 1.6; fill: none; }
+      .V33 { stroke: #1e8449; stroke-width: 1.8; fill: none; }
+      .GND { stroke: #222; stroke-width: 1.8; fill: none; }
+      .I2C { stroke: #2471a3; stroke-width: 1.8; fill: none; }
+      .RST { stroke: #c0392b; stroke-width: 1.8; fill: none; }
+      .UART { stroke: #7d3c98; stroke-width: 1.8; fill: none; }
+      .bus { stroke: #555; stroke-width: 5; fill: none; }
+      .bundle { stroke: #999; stroke-width: 7; fill: none; stroke-linecap: round; }
+      .L230 { stroke: #c0392b; stroke-width: 2.2; fill: none; }
+      .P12 { stroke: #d68910; stroke-width: 1.8; fill: none; }
+      .P5 { stroke: #b03a2e; stroke-width: 1.8; fill: none; stroke-dasharray: 1 0; }
+      .zone { fill: none; stroke: #999; stroke-width: 1.2; stroke-dasharray: 8 5; }
+      .title { font-size: 20px; font-weight: bold; }
+      .zonetitle { font-size: 14px; font-weight: bold; fill: #666; letter-spacing: 1px; }
+      .small { font-size: 11px; fill: #333; }
+      .tiny { font-size: 10px; fill: #555; }
+      .bold { font-weight: bold; }
+      .net { font-size: 11px; font-weight: bold; fill: #b03a2e; }
+      .net12 { font-size: 11px; font-weight: bold; fill: #b9770e; }
+      .check { font-size: 11px; fill: #c0392b; font-weight: bold; }
+      .note { font-size: 13px; fill: #222; }
+    </style>
+    <!-- ground of the ESP32 side -->
+    <g id="gnd">
+      <path d="M0 0 V8 M-9 8 H9 M-6 12 H6 M-3 16 H3" stroke="#222" stroke-width="1.6" fill="none"/>
+    </g>
+    <!-- ground of the 12 V loops: isolated, drawn hollow -->
+    <g id="gnd12">
+      <path d="M0 0 V8 M-9 8 H9 L0 18 Z" stroke="#b9770e" stroke-width="1.6" fill="#fff"/>
+    </g>
+  </defs>
+
+  <rect width="1400" height="1060" fill="#fff"/>
+  <text x="700" y="34" text-anchor="middle" class="title">Коробка управления ATS: ESP32, блок на 4 группы, клеммы ATS, питание</text>
+  <text x="700" y="56" text-anchor="middle" class="small">черновик · всё, что помечено [проверить], уточняется по фото клемм ATS</text>
+
+  <!-- ================= ESP32 ================= -->
+  <rect x="90" y="260" width="160" height="300" class="chip"/>
+  <text x="170" y="252" text-anchor="middle" class="bold">ESP32</text>
+  <text x="242" y="294" text-anchor="end" class="small">3V3</text>
+  <text x="242" y="324" text-anchor="end" class="small">GND</text>
+  <text x="242" y="364" text-anchor="end" class="small">GPIO21 SDA</text>
+  <text x="242" y="394" text-anchor="end" class="small">GPIO22 SCL</text>
+  <text x="242" y="434" text-anchor="end" class="small">GPIO27 RESET</text>
+  <text x="98" y="484" class="small">GPIO17 TX2</text>
+  <text x="98" y="509" class="small">GPIO16 RX2</text>
+  <text x="170" y="552" text-anchor="middle" class="small">5V (вход)</text>
+
+  <!-- to the three PZEM -->
+  <path d="M90 480 H40 V600" class="UART"/>
+  <path d="M90 505 H55 V600" class="UART"/>
+  <text x="48" y="618" text-anchor="middle" class="tiny">к трём PZEM:</text>
+  <text x="48" y="631" text-anchor="middle" class="tiny">pzem-stabilizers.svg</text>
+
+  <!-- ESP32 5V input -->
+  <path d="M170 560 V590" class="P5"/>
+  <text x="170" y="604" text-anchor="middle" class="net">+5 В</text>
+
+  <!-- ESP32 to MCP23017 of block 1 -->
+  <path d="M250 290 H330" class="V33"/>
+  <path d="M250 320 H330" class="GND"/>
+  <path d="M250 360 H330" class="I2C"/>
+  <path d="M250 390 H330" class="I2C"/>
+  <path d="M250 430 H330" class="RST"/>
+
+  <!-- RESET pull-down: released GPIO27 holds every MCP23017 in reset -->
+  <circle cx="265" cy="430" r="3.5" fill="#c0392b"/>
+  <path d="M265 430 V448" class="RST"/>
+  <rect x="259" y="448" width="12" height="30" class="box"/>
+  <text x="293" y="468" class="tiny">10 кОм</text>
+  <path d="M265 478 V490" class="GND"/>
+  <use href="#gnd" x="265" y="490"/>
+
+  <!-- bundle to blocks 2…N -->
+  <path d="M285 290 V770" class="bundle"/>
+  <circle cx="285" cy="290" r="3.5" fill="#1e8449"/>
+  <circle cx="285" cy="320" r="3.5" fill="#222"/>
+  <circle cx="285" cy="360" r="3.5" fill="#2471a3"/>
+  <circle cx="285" cy="390" r="3.5" fill="#2471a3"/>
+  <circle cx="285" cy="430" r="3.5" fill="#c0392b"/>
+
+  <!-- ================= block 1 ================= -->
+  <rect x="300" y="150" width="690" height="490" class="zone"/>
+  <text x="645" y="172" text-anchor="middle" class="zonetitle">БЛОК 1 ИЗ N · ГРУППЫ 1–4 · ОДИНАКОВЫЙ ДЛЯ ВСЕХ БЛОКОВ</text>
+
+  <!-- MCP23017 -->
+  <rect x="330" y="230" width="140" height="300" class="chip"/>
+  <text x="400" y="222" text-anchor="middle" class="bold">MCP23017</text>
+  <text x="400" y="250" text-anchor="middle" class="tiny">адрес 0x20 (A0–A2 = 000)</text>
+  <text x="337" y="294" class="small">VDD</text>
+  <text x="337" y="324" class="small">VSS</text>
+  <text x="337" y="364" class="small">SDA</text>
+  <text x="337" y="394" class="small">SCL</text>
+  <text x="337" y="434" class="small">RESET</text>
+  <text x="463" y="296" text-anchor="end" class="small">GPA4–7</text>
+  <text x="463" y="309" text-anchor="end" class="small">GPB4–7</text>
+  <text x="463" y="321" text-anchor="end" class="tiny">выходы</text>
+  <text x="463" y="466" text-anchor="end" class="small">GPA0–3</text>
+  <text x="463" y="479" text-anchor="end" class="small">GPB0–3</text>
+  <text x="463" y="491" text-anchor="end" class="tiny">входы</text>
+  <text x="400" y="518" text-anchor="middle" class="tiny">подтяжки входов включены</text>
+
+  <!-- outputs → ULN2803 -->
+  <path d="M470 302 H550" class="bus"/>
+  <path d="M505 294 L515 310" stroke="#333" stroke-width="1.5"/>
+  <text x="510" y="290" text-anchor="middle" class="tiny">8</text>
+
+  <!-- ULN2803 -->
+  <rect x="550" y="262" width="110" height="80" class="chip"/>
+  <text x="580" y="254" text-anchor="middle" class="bold">ULN2803</text>
+  <text x="556" y="306" class="small">IN1–8</text>
+  <text x="654" y="306" text-anchor="end" class="small">OUT1–8</text>
+  <text x="626" y="280" text-anchor="middle" class="tiny">COM</text>
+  <path d="M626 262 V232" class="P5"/>
+  <text x="626" y="226" text-anchor="middle" class="net">+5 В</text>
+  <text x="580" y="336" text-anchor="middle" class="tiny">GND</text>
+  <path d="M580 342 V356" class="GND"/>
+  <use href="#gnd" x="580" y="356"/>
+
+  <!-- OUT → relay IN -->
+  <path d="M660 302 H740" class="bus"/>
+  <path d="M695 294 L705 310" stroke="#333" stroke-width="1.5"/>
+  <text x="700" y="290" text-anchor="middle" class="tiny">8</text>
+
+  <!-- relay module -->
+  <rect x="740" y="230" width="190" height="170" class="mod"/>
+  <text x="835" y="222" text-anchor="middle" class="bold">Модуль реле, 8 каналов, 5 В</text>
+  <text x="747" y="260" class="small">VCC</text>
+  <text x="747" y="306" class="small">IN1–8</text>
+  <text x="747" y="384" class="small">GND</text>
+  <path d="M740 256 H715 V240" class="P5"/>
+  <text x="715" y="234" text-anchor="middle" class="net">+5 В</text>
+  <path d="M740 380 H715 V392" class="GND"/>
+  <use href="#gnd" x="715" y="392"/>
+  <text x="835" y="340" text-anchor="middle" class="tiny">перемычка JD-VCC на месте</text>
+  <text x="835" y="354" text-anchor="middle" class="tiny">«0» на IN = реле включено</text>
+  <text x="922" y="296" text-anchor="end" class="small">COM, NO</text>
+  <text x="922" y="309" text-anchor="end" class="small">× 8</text>
+
+  <!-- PC817 module -->
+  <rect x="740" y="440" width="190" height="140" class="mod"/>
+  <text x="835" y="432" text-anchor="middle" class="bold">Модуль PC817, 8 каналов</text>
+  <text x="747" y="474" class="small">OUT1–8</text>
+  <text x="747" y="554" class="small">GND</text>
+  <text x="922" y="474" text-anchor="end" class="small">IN+ 1–8</text>
+  <text x="922" y="554" text-anchor="end" class="small">IN− 1–8</text>
+  <text x="835" y="510" text-anchor="middle" class="tiny">открытый коллектор,</text>
+  <text x="835" y="523" text-anchor="middle" class="tiny">развязка 12 В ↔ ESP32</text>
+  <!-- OUT → MCP inputs -->
+  <path d="M740 472 H470" class="bus"/>
+  <path d="M600 464 L610 480" stroke="#333" stroke-width="1.5"/>
+  <text x="605" y="460" text-anchor="middle" class="tiny">8</text>
+  <path d="M740 550 H715 V562" class="GND"/>
+  <use href="#gnd" x="715" y="562"/>
+  <path d="M930 550 H960 V562" class="P12"/>
+  <use href="#gnd12" x="960" y="562"/>
+
+  <text x="645" y="606" text-anchor="middle" class="tiny">Порт A: биты 0–3 — положение групп 1–2, биты 4–7 — удержание и отключение групп 1–2. Порт B — то же для групп 3–4.</text>
+  <text x="645" y="622" text-anchor="middle" class="tiny">После снятия RESET прошивка сначала пишет 0 в регистр выходов, потом делает старшие биты выходами.</text>
+
+  <!-- relay contacts and loop inputs → ribbon cable -->
+  <path d="M930 302 H1010" class="bus"/>
+  <path d="M965 294 L975 310" stroke="#333" stroke-width="1.5"/>
+  <text x="970" y="290" text-anchor="middle" class="tiny">16</text>
+  <path d="M1010 472 H930" class="bus"/>
+  <path d="M965 464 L975 480" stroke="#333" stroke-width="1.5"/>
+  <text x="970" y="460" text-anchor="middle" class="tiny">8</text>
+
+  <!-- ================= ribbon cable ================= -->
+  <rect x="1010" y="230" width="26" height="380" fill="#ddd" stroke="#333" stroke-width="1.2"/>
+  <text x="1023" y="420" text-anchor="middle" class="small" transform="rotate(-90 1023 420)">шлейф ≥ 20 жил, в щит</text>
+
+  <!-- ================= ATS of group 1 ================= -->
+  <rect x="1180" y="230" width="200" height="270" class="ats"/>
+  <text x="1280" y="210" text-anchor="middle" class="bold">ATS группы 1</text>
+  <text x="1280" y="224" text-anchor="middle" class="check">[проверить по фото]</text>
+
+  <g class="w">
+    <path d="M1036 262 H1180"/>
+    <path d="M1036 290 H1180"/>
+    <path d="M1036 318 H1180"/>
+    <path d="M1036 346 H1180"/>
+  </g>
+  <path d="M1036 396 H1180" class="P12"/>
+  <path d="M1036 424 H1180" class="w"/>
+  <path d="M1036 456 H1180" class="P12"/>
+  <path d="M1036 484 H1180" class="w"/>
+
+  <text x="1044" y="258" class="tiny">реле 1 COM (удержание)</text>
+  <text x="1044" y="286" class="tiny">реле 1 NO</text>
+  <text x="1044" y="314" class="tiny">реле 2 COM (отключение)</text>
+  <text x="1044" y="342" class="tiny">реле 2 NO</text>
+  <text x="1044" y="392" class="net12">+12 В петель</text>
+  <text x="1044" y="420" class="tiny">→ PC817 IN+1</text>
+  <text x="1044" y="452" class="net12">+12 В петель</text>
+  <text x="1044" y="480" class="tiny">→ PC817 IN+2</text>
+
+  <text x="1188" y="266" class="small">COM управления</text>
+  <text x="1188" y="294" class="small">«принудительно II» (солнце)</text>
+  <text x="1188" y="322" class="small">COM управления</text>
+  <text x="1188" y="350" class="small">«принудительно 0»</text>
+  <text x="1188" y="400" class="small">контакт «I включён»</text>
+  <path d="M1360 396 V424" stroke="#333" stroke-width="1.6" fill="none"/>
+  <path d="M1352 404 L1368 416" stroke="#333" stroke-width="1.6"/>
+  <text x="1188" y="428" class="small">(второй вывод)</text>
+  <text x="1188" y="460" class="small">контакт «II включён»</text>
+  <path d="M1360 456 V484" stroke="#333" stroke-width="1.6" fill="none"/>
+  <path d="M1352 464 L1368 476" stroke="#333" stroke-width="1.6"/>
+  <text x="1188" y="488" class="small">(второй вывод)</text>
+
+  <rect x="1180" y="520" width="200" height="56" class="ats"/>
+  <text x="1280" y="543" text-anchor="middle" class="small">ATS групп 2–4: так же,</text>
+  <text x="1280" y="561" text-anchor="middle" class="small">реле 3–8, PC817 IN+3–8</text>
+  <path d="M1036 548 H1180" class="bus"/>
+
+  <!-- ================= blocks 2…N ================= -->
+  <rect x="300" y="670" width="690" height="44" class="zone"/>
+  <text x="645" y="697" text-anchor="middle" class="small">Блок 2: MCP23017 0x21, группы 5–8 — как блок 1</text>
+  <path d="M285 692 H300" class="bundle"/>
+  <rect x="300" y="730" width="690" height="44" class="zone"/>
+  <text x="645" y="757" text-anchor="middle" class="small">… блок N: MCP23017 до 0x27 (до 8 блоков, 32 группы на одну ESP32)</text>
+  <path d="M285 752 H300" class="bundle"/>
+  <text x="150" y="700" text-anchor="middle" class="tiny">общие для всех блоков:</text>
+  <text x="150" y="714" text-anchor="middle" class="tiny">3V3, GND, SDA, SCL, RESET</text>
+  <text x="150" y="728" text-anchor="middle" class="tiny">ближняя щитовая — 2 блока,</text>
+  <text x="150" y="742" text-anchor="middle" class="tiny">дальняя — 3 блока</text>
+
+  <!-- ================= power ================= -->
+  <rect x="20" y="800" width="1360" height="150" class="zone"/>
+  <text x="700" y="822" text-anchor="middle" class="zonetitle">ПИТАНИЕ КОРОБКИ · ОТ ВЫХОДА ИНВЕРТОРОВ: ОНО НУЖНО ИМЕННО ТОГДА, КОГДА СЕТИ НЕТ</text>
+
+  <text x="40" y="874" class="small">выход инверторов</text>
+  <text x="40" y="888" class="small">(сторона «солнце»)</text>
+  <path d="M150 870 H200" class="L230"/>
+  <rect x="200" y="860" width="50" height="20" class="box"/>
+  <text x="225" y="874" text-anchor="middle" class="tiny">2 А</text>
+  <path d="M250 870 H300" class="L230"/>
+  <rect x="300" y="845" width="150" height="50" class="box"/>
+  <text x="375" y="866" text-anchor="middle" class="small bold">блок питания</text>
+  <text x="375" y="882" text-anchor="middle" class="small">230 В → 12 В</text>
+  <path d="M450 870 H520" class="P12"/>
+  <circle cx="490" cy="870" r="3.5" fill="#d68910"/>
+
+  <path d="M490 870 V920 H560" class="P12"/>
+  <rect x="560" y="900" width="170" height="40" class="box"/>
+  <text x="645" y="918" text-anchor="middle" class="small bold">TPS54560</text>
+  <text x="645" y="932" text-anchor="middle" class="tiny">12 В → 5 В, общая земля</text>
+  <path d="M730 920 H790" class="P5"/>
+  <text x="796" y="916" class="net">+5 В</text>
+  <text x="796" y="932" class="tiny">реле, ULN2803 COM, ESP32 5V (её 3V3 — MCP23017, PZEM)</text>
+
+  <path d="M520 870 H560" class="P12"/>
+  <rect x="560" y="850" width="170" height="40" class="box"/>
+  <text x="645" y="867" text-anchor="middle" class="small bold">B1212S, 1 Вт</text>
+  <text x="645" y="882" text-anchor="middle" class="tiny">изолированный 12 В → 12 В</text>
+  <path d="M730 870 H790" class="P12"/>
+  <text x="796" y="866" class="net12">+12 В петель</text>
+  <text x="796" y="882" class="tiny">только петли положения ATS по шлейфу и IN− модулей PC817; его минус — «земля 12 В петель»,</text>
+  <text x="796" y="895" class="tiny">она не соединяется с землёй ESP32. Иначе развязка PC817 теряет смысл: TPS54560 связывает земли.</text>
+
+  <!-- legend -->
+  <g transform="translate(30,985)">
+    <path d="M0 0 H30" class="V33"/><text x="36" y="4" class="small">3,3 В</text>
+    <path d="M90 0 H120" class="GND"/><text x="126" y="4" class="small">земля ESP32</text>
+    <use href="#gnd" x="215" y="-6"/>
+    <path d="M250 0 H280" class="P12"/><text x="286" y="4" class="small">12 В петель</text>
+    <use href="#gnd12" x="370" y="-6"/><text x="384" y="4" class="small">их земля</text>
+    <path d="M450 0 H480" class="I2C"/><text x="486" y="4" class="small">I2C</text>
+    <path d="M530 0 H560" class="RST"/><text x="566" y="4" class="small">RESET</text>
+    <path d="M630 0 H660" class="UART"/><text x="666" y="4" class="small">UART к PZEM</text>
+    <path d="M770 0 H800" class="bus"/><text x="806" y="4" class="small">жгут, число = жил</text>
+    <path d="M930 0 H960" class="bundle"/><text x="966" y="4" class="small">к другим блокам</text>
+  </g>
+  <text x="30" y="1020" class="note">Главное правило: реле без тока = ATS в своём автоматическом режиме. Пропало питание, завис ESP32, сломался расширитель — щит работает как без нас.</text>
+  <text x="30" y="1042" class="note">Пока GPIO27 отпущен, резистор 10 кОм держит все MCP23017 в сбросе: их выводы — входы, ULN2803 закрыт, реле отпущены.</text>
+</svg>

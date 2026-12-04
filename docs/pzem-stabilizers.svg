@@ -1,0 +1,212 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 900" width="1100" height="900" font-family="Helvetica, Arial, sans-serif" font-size="13">
+  <!-- Grid measurement for the ATS controller: three PZEM-004T on the stabilizer outputs. See docs/ats-control.md. -->
+  <defs>
+    <style>
+      .box { fill: #fff; stroke: #333; stroke-width: 1.5; }
+      .pzem { fill: #fdf6e3; stroke: #333; stroke-width: 1.5; }
+      .esp { fill: #eef5ff; stroke: #333; stroke-width: 1.5; }
+      .L { stroke: #c0392b; stroke-width: 2.2; fill: none; }
+      .N { stroke: #2471a3; stroke-width: 2.2; fill: none; }
+      .CT { stroke: #d68910; stroke-width: 1.8; fill: none; stroke-dasharray: 6 4; }
+      .V33 { stroke: #1e8449; stroke-width: 1.8; fill: none; }
+      .GND { stroke: #222; stroke-width: 1.8; fill: none; }
+      .TXL { stroke: #7d3c98; stroke-width: 1.8; fill: none; }
+      .RXL { stroke: #148f77; stroke-width: 1.8; fill: none; }
+      .zone { fill: none; stroke: #999; stroke-width: 1.2; stroke-dasharray: 8 5; }
+      .title { font-size: 20px; font-weight: bold; }
+      .zonetitle { font-size: 14px; font-weight: bold; fill: #666; letter-spacing: 1px; }
+      .small { font-size: 11px; fill: #444; }
+      .bold { font-weight: bold; }
+      .note { font-size: 13px; fill: #222; }
+    </style>
+  </defs>
+
+  <rect width="1100" height="900" fill="#fff"/>
+  <text x="550" y="34" text-anchor="middle" class="title">Измерение сети: три PZEM-004T на выходах стабилизаторов</text>
+  <text x="550" y="56" text-anchor="middle" class="small">черновик · всё, что помечено [проверить], уточняется на месте</text>
+
+  <!-- zones -->
+  <rect x="20" y="80" width="510" height="660" class="zone"/>
+  <text x="275" y="102" text-anchor="middle" class="zonetitle">ЩИТ</text>
+  <rect x="550" y="80" width="250" height="660" class="zone"/>
+  <text x="675" y="102" text-anchor="middle" class="zonetitle">КОРОБКА · ОТСЕК 230 В</text>
+  <rect x="810" y="80" width="270" height="660" class="zone"/>
+  <text x="945" y="102" text-anchor="middle" class="zonetitle">КОРОБКА · 3,3 В</text>
+
+  <!-- ===== row 1: r = 150 ===== -->
+  <g id="row1">
+    <rect x="40" y="140" width="120" height="140" class="box"/>
+    <text x="100" y="190" text-anchor="middle" class="bold">Стабилизатор 1</text>
+    <text x="100" y="210" text-anchor="middle">фаза L1</text>
+    <text x="150" y="166" text-anchor="end" class="small">L</text>
+    <text x="150" y="246" text-anchor="end" class="small">N</text>
+    <!-- L to ATS -->
+    <path d="M160 170 H390" class="L"/>
+    <rect x="390" y="140" width="120" height="50" class="box"/>
+    <text x="450" y="161" text-anchor="middle" class="bold">ATS групп</text>
+    <text x="450" y="179" text-anchor="middle">фазы L1</text>
+    <!-- CT ring on the L cable -->
+    <circle cx="300" cy="170" r="12" stroke="#d68910" stroke-width="2.5" fill="none"/>
+    <text x="300" y="150" text-anchor="middle" class="small">ТТ</text>
+    <!-- tap through the breaker to PZEM L -->
+    <circle cx="200" cy="170" r="3.5" fill="#c0392b"/>
+    <path d="M200 170 V210 H230" class="L"/>
+    <rect x="230" y="200" width="44" height="20" class="box"/>
+    <text x="252" y="214" text-anchor="middle" class="small">1 А</text>
+    <path d="M274 210 H610" class="L"/>
+    <!-- N to PZEM and to the ATS -->
+    <path d="M160 250 H610" class="N"/>
+    <circle cx="450" cy="250" r="3.5" fill="#2471a3"/>
+    <path d="M450 250 V190" class="N"/>
+    <!-- CT leads -->
+    <path d="M300 182 V290 H610" class="CT"/>
+    <!-- PZEM -->
+    <rect x="610" y="140" width="170" height="160" class="pzem"/>
+    <text x="695" y="160" text-anchor="middle" class="bold">PZEM-004T #1</text>
+    <text x="695" y="178" text-anchor="middle" class="small">адрес 0x01</text>
+    <text x="618" y="214" class="small">L</text>
+    <text x="618" y="254" class="small">N</text>
+    <text x="618" y="294" class="small">CT</text>
+    <text x="772" y="204" text-anchor="end" class="small">5V</text>
+    <text x="772" y="229" text-anchor="end" class="small">GND</text>
+    <text x="772" y="254" text-anchor="end" class="small">RX</text>
+    <text x="772" y="279" text-anchor="end" class="small">TX</text>
+    <path d="M780 200 H840" class="V33"/>
+    <path d="M780 225 H870" class="GND"/>
+    <path d="M780 250 H900" class="TXL"/>
+    <path d="M780 275 H930" class="RXL"/>
+    <circle cx="840" cy="200" r="3.5" fill="#1e8449"/>
+    <circle cx="870" cy="225" r="3.5" fill="#222"/>
+    <circle cx="900" cy="250" r="3.5" fill="#7d3c98"/>
+    <circle cx="930" cy="275" r="3.5" fill="#148f77"/>
+  </g>
+
+  <!-- ===== rows 2 and 3: the same drawing moved down ===== -->
+  <g transform="translate(0,200)">
+    <rect x="40" y="140" width="120" height="140" class="box"/>
+    <text x="100" y="190" text-anchor="middle" class="bold">Стабилизатор 2</text>
+    <text x="100" y="210" text-anchor="middle">фаза L2</text>
+    <text x="150" y="166" text-anchor="end" class="small">L</text>
+    <text x="150" y="246" text-anchor="end" class="small">N</text>
+    <path d="M160 170 H390" class="L"/>
+    <rect x="390" y="140" width="120" height="50" class="box"/>
+    <text x="450" y="161" text-anchor="middle" class="bold">ATS групп</text>
+    <text x="450" y="179" text-anchor="middle">фазы L2</text>
+    <circle cx="300" cy="170" r="12" stroke="#d68910" stroke-width="2.5" fill="none"/>
+    <text x="300" y="150" text-anchor="middle" class="small">ТТ</text>
+    <circle cx="200" cy="170" r="3.5" fill="#c0392b"/>
+    <path d="M200 170 V210 H230" class="L"/>
+    <rect x="230" y="200" width="44" height="20" class="box"/>
+    <text x="252" y="214" text-anchor="middle" class="small">1 А</text>
+    <path d="M274 210 H610" class="L"/>
+    <path d="M160 250 H610" class="N"/>
+    <circle cx="450" cy="250" r="3.5" fill="#2471a3"/>
+    <path d="M450 250 V190" class="N"/>
+    <path d="M300 182 V290 H610" class="CT"/>
+    <rect x="610" y="140" width="170" height="160" class="pzem"/>
+    <text x="695" y="160" text-anchor="middle" class="bold">PZEM-004T #2</text>
+    <text x="695" y="178" text-anchor="middle" class="small">адрес 0x02</text>
+    <text x="618" y="214" class="small">L</text>
+    <text x="618" y="254" class="small">N</text>
+    <text x="618" y="294" class="small">CT</text>
+    <text x="772" y="204" text-anchor="end" class="small">5V</text>
+    <text x="772" y="229" text-anchor="end" class="small">GND</text>
+    <text x="772" y="254" text-anchor="end" class="small">RX</text>
+    <text x="772" y="279" text-anchor="end" class="small">TX</text>
+    <path d="M780 200 H840" class="V33"/>
+    <path d="M780 225 H870" class="GND"/>
+    <path d="M780 250 H900" class="TXL"/>
+    <path d="M780 275 H930" class="RXL"/>
+    <circle cx="840" cy="200" r="3.5" fill="#1e8449"/>
+    <circle cx="870" cy="225" r="3.5" fill="#222"/>
+    <circle cx="900" cy="250" r="3.5" fill="#7d3c98"/>
+    <circle cx="930" cy="275" r="3.5" fill="#148f77"/>
+  </g>
+
+  <g transform="translate(0,400)">
+    <rect x="40" y="140" width="120" height="140" class="box"/>
+    <text x="100" y="190" text-anchor="middle" class="bold">Стабилизатор 3</text>
+    <text x="100" y="210" text-anchor="middle">фаза L3</text>
+    <text x="150" y="166" text-anchor="end" class="small">L</text>
+    <text x="150" y="246" text-anchor="end" class="small">N</text>
+    <path d="M160 170 H390" class="L"/>
+    <rect x="390" y="140" width="120" height="50" class="box"/>
+    <text x="450" y="161" text-anchor="middle" class="bold">ATS групп</text>
+    <text x="450" y="179" text-anchor="middle">фазы L3</text>
+    <circle cx="300" cy="170" r="12" stroke="#d68910" stroke-width="2.5" fill="none"/>
+    <text x="300" y="150" text-anchor="middle" class="small">ТТ</text>
+    <circle cx="200" cy="170" r="3.5" fill="#c0392b"/>
+    <path d="M200 170 V210 H230" class="L"/>
+    <rect x="230" y="200" width="44" height="20" class="box"/>
+    <text x="252" y="214" text-anchor="middle" class="small">1 А</text>
+    <path d="M274 210 H610" class="L"/>
+    <path d="M160 250 H610" class="N"/>
+    <circle cx="450" cy="250" r="3.5" fill="#2471a3"/>
+    <path d="M450 250 V190" class="N"/>
+    <path d="M300 182 V290 H610" class="CT"/>
+    <rect x="610" y="140" width="170" height="160" class="pzem"/>
+    <text x="695" y="160" text-anchor="middle" class="bold">PZEM-004T #3</text>
+    <text x="695" y="178" text-anchor="middle" class="small">адрес 0x03</text>
+    <text x="618" y="214" class="small">L</text>
+    <text x="618" y="254" class="small">N</text>
+    <text x="618" y="294" class="small">CT</text>
+    <text x="772" y="204" text-anchor="end" class="small">5V</text>
+    <text x="772" y="229" text-anchor="end" class="small">GND</text>
+    <text x="772" y="254" text-anchor="end" class="small">RX</text>
+    <text x="772" y="279" text-anchor="end" class="small">TX</text>
+    <path d="M780 200 H840" class="V33"/>
+    <path d="M780 225 H870" class="GND"/>
+    <path d="M780 250 H900" class="TXL"/>
+    <path d="M780 275 H930" class="RXL"/>
+    <circle cx="840" cy="200" r="3.5" fill="#1e8449"/>
+    <circle cx="870" cy="225" r="3.5" fill="#222"/>
+    <circle cx="900" cy="250" r="3.5" fill="#7d3c98"/>
+    <circle cx="930" cy="275" r="3.5" fill="#148f77"/>
+  </g>
+
+  <!-- ===== shared TTL line ===== -->
+  <path d="M840 200 V600" class="V33"/>
+  <path d="M870 225 V625" class="GND"/>
+  <path d="M900 250 V650" class="TXL"/>
+  <path d="M930 275 V675" class="RXL"/>
+  <text x="840" y="190" text-anchor="middle" class="small">3V3</text>
+  <text x="870" y="190" text-anchor="middle" class="small">GND</text>
+
+  <!-- ESP32: its pins sit between rows 1 and 2, where the shared line is free -->
+  <rect x="975" y="296" width="95" height="94" class="esp"/>
+  <text x="1022" y="288" text-anchor="middle" class="bold">ESP32</text>
+  <text x="981" y="319" class="small">3V3</text>
+  <text x="981" y="339" class="small">GND</text>
+  <text x="981" y="359" class="small">GPIO17 TX2</text>
+  <text x="981" y="379" class="small">GPIO16 RX2</text>
+  <path d="M840 315 H975" class="V33"/>
+  <path d="M870 335 H975" class="GND"/>
+  <path d="M900 355 H975" class="TXL"/>
+  <path d="M930 375 H975" class="RXL"/>
+  <circle cx="840" cy="315" r="3.5" fill="#1e8449"/>
+  <circle cx="870" cy="335" r="3.5" fill="#222"/>
+  <circle cx="900" cy="355" r="3.5" fill="#7d3c98"/>
+  <circle cx="930" cy="375" r="3.5" fill="#148f77"/>
+  <text x="1022" y="408" text-anchor="middle" class="small">Modbus RTU</text>
+  <text x="1022" y="424" text-anchor="middle" class="small">9600, 8N1</text>
+
+  <!-- legend -->
+  <g transform="translate(30,770)">
+    <path d="M0 0 H34" class="L"/><text x="42" y="4">фаза 230 В</text>
+    <path d="M140 0 H174" class="N"/><text x="182" y="4">нейтраль сети</text>
+    <path d="M300 0 H334" class="CT"/><text x="342" y="4">провода ТТ</text>
+    <path d="M440 0 H474" class="V33"/><text x="482" y="4">3,3 В</text>
+    <path d="M540 0 H574" class="GND"/><text x="582" y="4">земля ESP32</text>
+    <path d="M680 0 H714" class="TXL"/><text x="722" y="4">ESP32 → PZEM</text>
+    <path d="M840 0 H874" class="RXL"/><text x="882" y="4">PZEM → ESP32</text>
+  </g>
+
+  <!-- notes -->
+  <g class="note">
+    <text x="30" y="806">• Автомат 1 А ставится в щите у места отвода: он защищает провод до коробки, а не PZEM.</text>
+    <text x="30" y="826">• Нейтраль только сетевая, от того же стабилизатора: нейтрали сети и солнца раздельные.</text>
+    <text x="30" y="846">• Провода ТТ не отсоединять от PZEM, пока по кабелю идёт ток. [проверить] разъёмный ли ТТ в комплекте.</text>
+    <text x="30" y="866">• Модуль не ответил = на стабилизаторе нет напряжения: измерительная часть PZEM питается от того, что меряет.</text>
+    <text x="30" y="886">• [проверить] сторону TTL от 3,3 В; при ошибках обмена — 5 В и преобразователь уровней на 2N7000.</text>
+  </g>
+</svg>
