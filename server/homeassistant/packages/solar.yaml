@@ -123,16 +123,77 @@ template:
           {{ (amps * (['sensor.inverter_node_2_a_battery_voltage', 'sensor.inverter_node_2_b_battery_voltage', 'sensor.inverter_node_2_c_battery_voltage'] | select('has_value') | map('states') | map('float') | average(default=0))) | round(0) }}
         availability: >-
           {{ ['sensor.inverter_node_2_a_battery_voltage', 'sensor.inverter_node_2_b_battery_voltage', 'sensor.inverter_node_2_c_battery_voltage'] | select('has_value') | list | count > 0 }}
-      - name: "Plant status"
-        unique_id: solar_plant_status
+      - name: "Group 3 status"
+        unique_id: solar_group_3_status
         state: |-
-          {% set ns = namespace(all=[]) %}{% for title, status in [('Group 1', 'sensor.group_1_status'), ('Group 2', 'sensor.group_2_status')] %}{% for issue in state_attr(status, 'issues') or [] %}{% set ns.all = ns.all + [dict(issue, group=title)] %}{% endfor %}{% endfor %}{% set issues = ns.all | sort(attribute='level') %}
+          {% from 'solar.jinja' import group_issues %}{% set issues = group_issues('inverter_node_3') | from_json %}
           {{ (issues[0].level if issues else 'OK') }}
         icon: >-
           {{ {"OK": "mdi:check-circle", "Warning": "mdi:alert", "Alarm": "mdi:alert-octagon"}[this.state] | default('mdi:help-circle') }}
         attributes:
           issues: |-
-            {% set ns = namespace(all=[]) %}{% for title, status in [('Group 1', 'sensor.group_1_status'), ('Group 2', 'sensor.group_2_status')] %}{% for issue in state_attr(status, 'issues') or [] %}{% set ns.all = ns.all + [dict(issue, group=title)] %}{% endfor %}{% endfor %}{% set issues = ns.all | sort(attribute='level') %}
+            {% from 'solar.jinja' import group_issues %}{% set issues = group_issues('inverter_node_3') | from_json %}
+            {{ issues }}
+      - name: "Group 3 solar power"
+        unique_id: solar_group_3_solar_power
+        unit_of_measurement: W
+        device_class: power
+        state_class: measurement
+        icon: mdi:solar-power
+        state: >-
+          {{ ['sensor.inverter_node_3_a_solar_power', 'sensor.inverter_node_3_b_solar_power', 'sensor.inverter_node_3_c_solar_power'] | select('has_value') | map('states') | map('float') | sum | round(0) }}
+        availability: >-
+          {{ ['sensor.inverter_node_3_a_solar_power', 'sensor.inverter_node_3_b_solar_power', 'sensor.inverter_node_3_c_solar_power'] | select('has_value') | list | count > 0 }}
+      - name: "Group 3 load"
+        unique_id: solar_group_3_load
+        unit_of_measurement: W
+        device_class: power
+        state_class: measurement
+        icon: mdi:home-lightning-bolt
+        state: >-
+          {{ ['sensor.inverter_node_3_a_output_power', 'sensor.inverter_node_3_b_output_power', 'sensor.inverter_node_3_c_output_power'] | select('has_value') | map('states') | map('float') | sum | round(0) }}
+        availability: >-
+          {{ ['sensor.inverter_node_3_a_output_power', 'sensor.inverter_node_3_b_output_power', 'sensor.inverter_node_3_c_output_power'] | select('has_value') | list | count > 0 }}
+      - name: "Group 3 battery voltage"
+        unique_id: solar_group_3_battery_voltage
+        unit_of_measurement: V
+        device_class: voltage
+        state_class: measurement
+        state: >-
+          {{ ['sensor.inverter_node_3_a_battery_voltage', 'sensor.inverter_node_3_b_battery_voltage', 'sensor.inverter_node_3_c_battery_voltage'] | select('has_value') | map('states') | map('float') | average(default=0) | round(1) }}
+        availability: >-
+          {{ ['sensor.inverter_node_3_a_battery_voltage', 'sensor.inverter_node_3_b_battery_voltage', 'sensor.inverter_node_3_c_battery_voltage'] | select('has_value') | list | count > 0 }}
+      - name: "Group 3 battery charge"
+        unique_id: solar_group_3_battery_charge
+        unit_of_measurement: "%"
+        device_class: battery
+        state_class: measurement
+        state: >-
+          {{ ['sensor.inverter_node_3_a_battery_charge', 'sensor.inverter_node_3_b_battery_charge', 'sensor.inverter_node_3_c_battery_charge'] | select('has_value') | map('states') | map('float') | average(default=0) | round(0) }}
+        availability: >-
+          {{ ['sensor.inverter_node_3_a_battery_charge', 'sensor.inverter_node_3_b_battery_charge', 'sensor.inverter_node_3_c_battery_charge'] | select('has_value') | list | count > 0 }}
+      - name: "Group 3 battery power"
+        unique_id: solar_group_3_battery_power
+        unit_of_measurement: W
+        device_class: power
+        state_class: measurement
+        icon: >-
+          {{ 'mdi:battery-arrow-up' if this.state | float(0) >= 0 else 'mdi:battery-arrow-down' }}
+        state: |-
+          {% set amps = (['sensor.inverter_node_3_a_battery_charge_current', 'sensor.inverter_node_3_b_battery_charge_current', 'sensor.inverter_node_3_c_battery_charge_current'] | select('has_value') | map('states') | map('float') | sum) - (['sensor.inverter_node_3_a_battery_discharge_current', 'sensor.inverter_node_3_b_battery_discharge_current', 'sensor.inverter_node_3_c_battery_discharge_current'] | select('has_value') | map('states') | map('float') | sum) %}
+          {{ (amps * (['sensor.inverter_node_3_a_battery_voltage', 'sensor.inverter_node_3_b_battery_voltage', 'sensor.inverter_node_3_c_battery_voltage'] | select('has_value') | map('states') | map('float') | average(default=0))) | round(0) }}
+        availability: >-
+          {{ ['sensor.inverter_node_3_a_battery_voltage', 'sensor.inverter_node_3_b_battery_voltage', 'sensor.inverter_node_3_c_battery_voltage'] | select('has_value') | list | count > 0 }}
+      - name: "Plant status"
+        unique_id: solar_plant_status
+        state: |-
+          {% set ns = namespace(all=[]) %}{% for title, status in [('Group 1', 'sensor.group_1_status'), ('Group 2', 'sensor.group_2_status'), ('Group 3', 'sensor.group_3_status')] %}{% for issue in state_attr(status, 'issues') or [] %}{% set ns.all = ns.all + [dict(issue, group=title)] %}{% endfor %}{% endfor %}{% set issues = ns.all | sort(attribute='level') %}
+          {{ (issues[0].level if issues else 'OK') }}
+        icon: >-
+          {{ {"OK": "mdi:check-circle", "Warning": "mdi:alert", "Alarm": "mdi:alert-octagon"}[this.state] | default('mdi:help-circle') }}
+        attributes:
+          issues: |-
+            {% set ns = namespace(all=[]) %}{% for title, status in [('Group 1', 'sensor.group_1_status'), ('Group 2', 'sensor.group_2_status'), ('Group 3', 'sensor.group_3_status')] %}{% for issue in state_attr(status, 'issues') or [] %}{% set ns.all = ns.all + [dict(issue, group=title)] %}{% endfor %}{% endfor %}{% set issues = ns.all | sort(attribute='level') %}
             {{ issues }}
       - name: "Plant solar power"
         unique_id: solar_plant_solar_power
@@ -141,9 +202,9 @@ template:
         state_class: measurement
         icon: mdi:solar-power
         state: >-
-          {{ ['sensor.group_1_solar_power', 'sensor.group_2_solar_power'] | select('has_value') | map('states') | map('float') | sum | round(0) }}
+          {{ ['sensor.group_1_solar_power', 'sensor.group_2_solar_power', 'sensor.group_3_solar_power'] | select('has_value') | map('states') | map('float') | sum | round(0) }}
         availability: >-
-          {{ ['sensor.group_1_solar_power', 'sensor.group_2_solar_power'] | select('has_value') | list | count > 0 }}
+          {{ ['sensor.group_1_solar_power', 'sensor.group_2_solar_power', 'sensor.group_3_solar_power'] | select('has_value') | list | count > 0 }}
       - name: "Plant load"
         unique_id: solar_plant_load
         unit_of_measurement: W
@@ -151,6 +212,6 @@ template:
         state_class: measurement
         icon: mdi:home-lightning-bolt
         state: >-
-          {{ ['sensor.group_1_load', 'sensor.group_2_load'] | select('has_value') | map('states') | map('float') | sum | round(0) }}
+          {{ ['sensor.group_1_load', 'sensor.group_2_load', 'sensor.group_3_load'] | select('has_value') | map('states') | map('float') | sum | round(0) }}
         availability: >-
-          {{ ['sensor.group_1_load', 'sensor.group_2_load'] | select('has_value') | list | count > 0 }}
+          {{ ['sensor.group_1_load', 'sensor.group_2_load', 'sensor.group_3_load'] | select('has_value') | list | count > 0 }}

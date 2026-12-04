@@ -19,6 +19,7 @@ from pathlib import Path
 GROUPS = {
     "inverter-node-1": "Group 1",
     "inverter-node-2": "Group 2",
+    "inverter-node-3": "Group 3",
 }
 
 PORTS = "abc"
