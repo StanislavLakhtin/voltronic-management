@@ -49,8 +49,11 @@ static const char *TAG = "node";
 #define REPLY_TIMEOUT_MS 3000
 #define REPLY_MAX 256
 #define SETTINGS_EVERY_CYCLES 360   /* about an hour at 10 s: notice changes made on the panel */
-#define POLL_STACK 6144             /* ask() holds a reply three ways: raw, as text, escaped;
-                                       each port logs what is left after its first cycle */
+#define POLL_STACK 8192             /* ask() holds a reply three ways: raw, as text, escaped, and
+                                       a good reply is published from here, warnings and all.
+                                       6 KB left 2.4 KB on silent ports with no broker, a path
+                                       about 1 KB shallower than a good reply; 8 KB costs 6 KB of
+                                       the heap's 280 for three ports */
 #define POLL_PRIORITY 1             /* as app_main: the ports mostly wait for the inverters */
 
 /* Identity and settings: at start and then rarely. */
@@ -251,7 +254,9 @@ static void poll_port(void *arg)
         }
         bool alive = ask_port(port, LIVE, COUNT(LIVE));
         mqtt_link_publish(status_topic, alive ? "online" : "offline");
-        if (cycle == 0) {   /* the first cycle asks everything: the deepest the stack goes */
+        /* The first cycle asks everything: the deepest the stack goes, but only if the
+         * inverter answers and the broker is up, since a silent port publishes nothing. */
+        if (cycle == 0) {
             ESP_LOGI(TAG, "%c: %u bytes of stack left of %d", port->name,
                      (unsigned)uxTaskGetStackHighWaterMark(NULL), POLL_STACK);
         }
