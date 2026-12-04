@@ -1,0 +1,36 @@
+{#-
+  What is wrong with one group of inverters, as JSON: a list of
+  {"level": "Alarm" or "Warning", "text": ...}, alarms first; [] when all is well.
+
+  No thresholds of its own: the inverters judge their battery, load and
+  temperature themselves and say so in their warnings. Here only the mode and
+  the silence are read.
+    Alarm:   the node or an inverter is silent, or an inverter gives no output
+             (Fault, Shutdown, Standby, Charge: the rooms of the group are dark).
+    Warning: an inverter raises a warning, or is still starting (Power on).
+
+  node: the node's name as in entity ids, for example "inverter_node_1".
+-#}
+{%- macro group_issues(node) -%}
+{%- set ns = namespace(alarms=[], warnings=[]) -%}
+{%- if not has_value('sensor.' ~ node ~ '_wi_fi_signal') -%}
+  {%- set ns.alarms = ns.alarms + [{'level': 'Alarm', 'text': 'Node is offline'}] -%}
+{%- else -%}
+  {%- for port in ['a', 'b', 'c'] -%}
+    {%- set name = 'Inverter ' ~ port | upper -%}
+    {%- set entity = node ~ '_' ~ port -%}
+    {%- set mode = states('sensor.' ~ entity ~ '_mode') -%}
+    {%- if mode in ['unknown', 'unavailable'] -%}
+      {%- set ns.alarms = ns.alarms + [{'level': 'Alarm', 'text': name ~ ' does not answer'}] -%}
+    {%- elif mode in ['Fault', 'Shutdown', 'Standby', 'Charge'] -%}
+      {%- set ns.alarms = ns.alarms + [{'level': 'Alarm', 'text': name ~ ': ' ~ mode ~ ', no output'}] -%}
+    {%- elif mode == 'Power on' -%}
+      {%- set ns.warnings = ns.warnings + [{'level': 'Warning', 'text': name ~ ' is starting'}] -%}
+    {%- endif -%}
+    {%- if is_state('binary_sensor.' ~ entity ~ '_problem', 'on') -%}
+      {%- set ns.warnings = ns.warnings + [{'level': 'Warning', 'text': name ~ ': ' ~ states('sensor.' ~ entity ~ '_warnings')}] -%}
+    {%- endif -%}
+  {%- endfor -%}
+{%- endif -%}
+{{- (ns.alarms + ns.warnings) | to_json -}}
+{%- endmacro -%}

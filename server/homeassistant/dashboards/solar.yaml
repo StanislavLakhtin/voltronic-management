@@ -1,0 +1,348 @@
+# Written by tools/ha_config.py: change the script and run it again, not this file.
+title: "Solar plant"
+views:
+  - title: Plant
+    path: plant
+    icon: mdi:solar-power-variant
+    type: sections
+    max_columns: 3
+    badges:
+      - type: entity
+        entity: sensor.plant_status
+        color: green
+        icon: mdi:check-circle
+        visibility:
+          - condition: state
+            entity: sensor.plant_status
+            state: OK
+        show_state: true
+        show_name: true
+        name: Plant
+      - type: entity
+        entity: sensor.plant_status
+        color: amber
+        icon: mdi:alert
+        visibility:
+          - condition: state
+            entity: sensor.plant_status
+            state: Warning
+        show_state: true
+        show_name: true
+        name: Plant
+      - type: entity
+        entity: sensor.plant_status
+        color: red
+        icon: mdi:alert-octagon
+        visibility:
+          - condition: state
+            entity: sensor.plant_status
+            state: Alarm
+        show_state: true
+        show_name: true
+        name: Plant
+      - type: entity
+        entity: sensor.plant_solar_power
+        name: Solar
+        show_name: true
+        color: amber
+      - type: entity
+        entity: sensor.plant_load
+        name: Load
+        show_name: true
+        color: blue
+    sections:
+      - type: grid
+        column_span: 3
+        visibility:
+          - condition: state
+            entity: sensor.plant_status
+            state_not: OK
+        cards:
+          - type: heading
+            heading: "Needs attention"
+            icon: mdi:bell-alert
+          - type: markdown
+            content: |-
+              {%- for issue in state_attr('sensor.plant_status', 'issues') or [] %}
+              <ha-alert alert-type="{{ 'error' if issue.level == 'Alarm' else 'warning' }}" title="{{ issue.group }}">{{ issue.text }}</ha-alert>
+              {%- endfor %}
+            grid_options:
+              columns: 12
+      - type: grid
+        cards:
+          - type: heading
+            heading: "Group 1"
+            icon: mdi:solar-panel
+            badges:
+              - type: entity
+                entity: sensor.group_1_status
+                color: green
+                icon: mdi:check-circle
+                visibility:
+                  - condition: state
+                    entity: sensor.group_1_status
+                    state: OK
+                show_state: true
+              - type: entity
+                entity: sensor.group_1_status
+                color: amber
+                icon: mdi:alert
+                visibility:
+                  - condition: state
+                    entity: sensor.group_1_status
+                    state: Warning
+                show_state: true
+              - type: entity
+                entity: sensor.group_1_status
+                color: red
+                icon: mdi:alert-octagon
+                visibility:
+                  - condition: state
+                    entity: sensor.group_1_status
+                    state: Alarm
+                show_state: true
+          - type: gauge
+            entity: sensor.group_1_battery_charge
+            name: Battery
+            needle: true
+            min: 0
+            max: 100
+            unit: "%"
+            segments:
+              - from: 0
+                color: "var(--red-color)"
+              - from: 25
+                color: "var(--amber-color)"
+              - from: 50
+                color: "var(--green-color)"
+            grid_options:
+              columns: 6
+              rows: 2
+          - type: tile
+            entity: sensor.group_1_battery_voltage
+            name: "Battery voltage"
+            color: teal
+          - type: tile
+            entity: sensor.group_1_battery_power
+            name: "Battery flow"
+            color: green
+          - type: tile
+            entity: sensor.group_1_solar_power
+            name: Solar
+            color: amber
+          - type: tile
+            entity: sensor.group_1_load
+            name: Load
+            color: blue
+          - type: markdown
+            content: |-
+              | | Mode | Solar | Output | Load | Heat sink |
+              |:--|:--|--:|--:|--:|--:|
+              {%- macro v(id, unit) -%}
+              {{ (states(id) | float | round(0) | int ~ ' ' ~ unit) if has_value(id) else '—' }}
+              {%- endmacro %}
+              {%- for p in ['a', 'b', 'c'] %}
+              {%- set e = 'sensor.inverter_node_1_' ~ p %}
+              | **{{ p | upper }}** | {{ states(e ~ '_mode') }} | {{ v(e ~ '_solar_power', 'W') }} | {{ v(e ~ '_output_power', 'W') }} | {{ v(e ~ '_output_load', '%') }} | {{ v(e ~ '_heat_sink_temperature', '°C') }} |
+              {%- endfor %}
+            grid_options:
+              columns: 12
+      - type: grid
+        cards:
+          - type: heading
+            heading: "Group 2"
+            icon: mdi:solar-panel
+            badges:
+              - type: entity
+                entity: sensor.group_2_status
+                color: green
+                icon: mdi:check-circle
+                visibility:
+                  - condition: state
+                    entity: sensor.group_2_status
+                    state: OK
+                show_state: true
+              - type: entity
+                entity: sensor.group_2_status
+                color: amber
+                icon: mdi:alert
+                visibility:
+                  - condition: state
+                    entity: sensor.group_2_status
+                    state: Warning
+                show_state: true
+              - type: entity
+                entity: sensor.group_2_status
+                color: red
+                icon: mdi:alert-octagon
+                visibility:
+                  - condition: state
+                    entity: sensor.group_2_status
+                    state: Alarm
+                show_state: true
+          - type: gauge
+            entity: sensor.group_2_battery_charge
+            name: Battery
+            needle: true
+            min: 0
+            max: 100
+            unit: "%"
+            segments:
+              - from: 0
+                color: "var(--red-color)"
+              - from: 25
+                color: "var(--amber-color)"
+              - from: 50
+                color: "var(--green-color)"
+            grid_options:
+              columns: 6
+              rows: 2
+          - type: tile
+            entity: sensor.group_2_battery_voltage
+            name: "Battery voltage"
+            color: teal
+          - type: tile
+            entity: sensor.group_2_battery_power
+            name: "Battery flow"
+            color: green
+          - type: tile
+            entity: sensor.group_2_solar_power
+            name: Solar
+            color: amber
+          - type: tile
+            entity: sensor.group_2_load
+            name: Load
+            color: blue
+          - type: markdown
+            content: |-
+              | | Mode | Solar | Output | Load | Heat sink |
+              |:--|:--|--:|--:|--:|--:|
+              {%- macro v(id, unit) -%}
+              {{ (states(id) | float | round(0) | int ~ ' ' ~ unit) if has_value(id) else '—' }}
+              {%- endmacro %}
+              {%- for p in ['a', 'b', 'c'] %}
+              {%- set e = 'sensor.inverter_node_2_' ~ p %}
+              | **{{ p | upper }}** | {{ states(e ~ '_mode') }} | {{ v(e ~ '_solar_power', 'W') }} | {{ v(e ~ '_output_power', 'W') }} | {{ v(e ~ '_output_load', '%') }} | {{ v(e ~ '_heat_sink_temperature', '°C') }} |
+              {%- endfor %}
+            grid_options:
+              columns: 12
+  - title: History
+    path: history
+    icon: mdi:chart-line
+    type: sections
+    max_columns: 3
+    sections:
+      - type: grid
+        cards:
+          - type: heading
+            heading: "Group 1"
+            icon: mdi:chart-line
+          - type: history-graph
+            title: Battery
+            hours_to_show: 24
+            entities:
+              - entity: sensor.group_1_battery_charge
+                name: Charge
+              - entity: sensor.group_1_battery_voltage
+                name: Voltage
+            grid_options:
+              columns: 12
+          - type: history-graph
+            title: Power
+            hours_to_show: 24
+            entities:
+              - entity: sensor.group_1_solar_power
+                name: Solar
+              - entity: sensor.group_1_load
+                name: Load
+              - entity: sensor.group_1_battery_power
+                name: "Battery flow"
+            grid_options:
+              columns: 12
+      - type: grid
+        cards:
+          - type: heading
+            heading: "Group 2"
+            icon: mdi:chart-line
+          - type: history-graph
+            title: Battery
+            hours_to_show: 24
+            entities:
+              - entity: sensor.group_2_battery_charge
+                name: Charge
+              - entity: sensor.group_2_battery_voltage
+                name: Voltage
+            grid_options:
+              columns: 12
+          - type: history-graph
+            title: Power
+            hours_to_show: 24
+            entities:
+              - entity: sensor.group_2_solar_power
+                name: Solar
+              - entity: sensor.group_2_load
+                name: Load
+              - entity: sensor.group_2_battery_power
+                name: "Battery flow"
+            grid_options:
+              columns: 12
+  - title: Nodes
+    path: nodes
+    icon: mdi:access-point-network
+    type: sections
+    max_columns: 3
+    sections:
+      - type: grid
+        cards:
+          - type: heading
+            heading: "inverter-node-1 · Group 1"
+            icon: mdi:access-point
+          - type: tile
+            entity: sensor.inverter_node_1_wi_fi_signal
+            name: "Wi-Fi signal"
+            color: blue
+          - type: tile
+            entity: sensor.inverter_node_1_packet_loss
+            name: "Packet loss"
+            color: orange
+          - type: tile
+            entity: sensor.inverter_node_1_wi_fi_disconnects
+            name: Disconnects
+            color: orange
+          - type: tile
+            entity: sensor.inverter_node_1_gateway_reply_time
+            name: "Router reply"
+            color: blue
+          - type: tile
+            entity: update.inverter_node_1_firmware
+            name: Firmware
+            color: purple
+            grid_options:
+              columns: 12
+      - type: grid
+        cards:
+          - type: heading
+            heading: "inverter-node-2 · Group 2"
+            icon: mdi:access-point
+          - type: tile
+            entity: sensor.inverter_node_2_wi_fi_signal
+            name: "Wi-Fi signal"
+            color: blue
+          - type: tile
+            entity: sensor.inverter_node_2_packet_loss
+            name: "Packet loss"
+            color: orange
+          - type: tile
+            entity: sensor.inverter_node_2_wi_fi_disconnects
+            name: Disconnects
+            color: orange
+          - type: tile
+            entity: sensor.inverter_node_2_gateway_reply_time
+            name: "Router reply"
+            color: blue
+          - type: tile
+            entity: update.inverter_node_2_firmware
+            name: Firmware
+            color: purple
+            grid_options:
+              columns: 12

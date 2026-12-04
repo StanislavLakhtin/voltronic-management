@@ -1,0 +1,28 @@
+# /opt/homeassistant/config/configuration.yaml
+
+# Loads default set of integrations. Do not remove.
+default_config:
+
+# Load frontend themes from the themes folder
+frontend:
+  themes: !include_dir_merge_named themes
+
+automation: !include automations.yaml
+script: !include scripts.yaml
+scene: !include scenes.yaml
+
+# The solar plant: sensors of every group and of the whole plant
+# (packages/solar.yaml, written by tools/ha_config.py; their rules are in
+# custom_templates/solar.jinja) and the dashboard that shows them.
+homeassistant:
+  packages:
+    solar: !include packages/solar.yaml
+
+lovelace:
+  dashboards:
+    solar-plant:
+      mode: yaml
+      filename: dashboards/solar.yaml
+      title: Solar plant
+      icon: mdi:solar-power-variant
+      show_in_sidebar: true
