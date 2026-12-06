@@ -193,17 +193,17 @@ cd ~/projects/solar/voltronic-node
 ## 5. Ключ подписи прошивки
 
 Узел принимает обновление по сети, только если оно подписано ключом проекта.
-Ключ лежит в файле `firmware/inverter-node/signing_key.pem`. Сборка подписывает
+Ключ один на все прошивки станции и лежит в файле `firmware/signing_key.pem`. Сборка подписывает
 прошивку сама; без ключа она останавливается с ошибкой о `signing_key.pem`.
 
 **Ключ создаётся один раз на весь проект:**
 
 ```bash
-espsecure.py generate_signing_key --version 1 firmware/inverter-node/signing_key.pem
+espsecure.py generate_signing_key --version 1 firmware/signing_key.pem
 ```
 
 ```bash
-chmod 600 firmware/inverter-node/signing_key.pem
+chmod 600 firmware/signing_key.pem
 ```
 
 Это ключ ECDSA на кривой NIST P-256. Сразу сохраните копию в надёжном месте

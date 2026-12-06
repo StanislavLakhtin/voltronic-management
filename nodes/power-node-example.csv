@@ -1,0 +1,15 @@
+# Settings of one power node, written into it by tools/provision.sh.
+# Copy to nodes/<name>.csv and fill in; only this example is ever committed.
+# The node logs in to MQTT as the user named like the node: create it in
+# Mosquitto with the same password (server/README.md).
+# lines: names separated by spaces; the PZEM of the first line has Modbus
+# address 1, of the second 2, and so on (tools/pzem_address.py).
+key,type,encoding,value
+node,namespace,,
+name,data,string,power-node-1
+wifi_ssid,data,string,OlzadiaSolar
+wifi_password,data,string,CHANGE-ME
+wifi_mac,data,string,
+mqtt_uri,data,string,mqtt://192.168.6.40:1883
+mqtt_password,data,string,CHANGE-ME
+lines,data,string,L1 L2 L3

@@ -1,0 +1,36 @@
+menu "Power node"
+
+# What every node has (MQTT prefix, brand, link report) is in the "Node" menu
+# of firmware/components/node. The lines of one node are its setting "lines".
+
+config POWER_LINES
+    string "Lines when the node's settings name none"
+    default "L1 L2 L3"
+    help
+        Names separated by spaces; the PZEM of the first line has Modbus
+        address 1, of the second 2, and so on.
+
+config POWER_UART
+    int "UART of the PZEM bus"
+    default 2
+
+config POWER_PIN_TX
+    int "Transmit pin, to RX of every PZEM"
+    default 17
+
+config POWER_PIN_RX
+    int "Receive pin, from TX of every PZEM"
+    default 16
+
+config POWER_REPLY_TIMEOUT_MS
+    int "Milliseconds to wait for a PZEM to start answering"
+    default 200
+    help
+        A PZEM without voltage on its line does not answer at all, so this
+        is also part of how soon a lost line is noticed.
+
+config POWER_BENCH
+    bool "Print every change of the readings (bench)"
+    default y
+
+endmenu

@@ -12,7 +12,7 @@
 | Роль | Исполнение | Состояние |
 |---|---|---|
 | Узел инверторов | [ESP32 + WCMCU-752](firmware/inverter-node/README.md) | работает, 3 узла |
-| Узел сети | [ESP32 + 3 PZEM-004T](firmware/power-node/README.md) | схема |
+| Узел сети | [ESP32 + 3 PZEM-004T](firmware/power-node/README.md) | прошивка для стенда |
 | Узел переключения | [ESP32 + MCP23017, реле, PC817](firmware/switch-node/README.md) | схема |
 | | [Dingtian DTWONDER](devices/dingtian-switch/README.md) | схема, 3 блока в запасе |
 | Сервер | [Mosquitto + Home Assistant](server/README.md) | работает, дашборд «Solar plant» |
@@ -44,7 +44,7 @@
 
 ## Что никогда не попадает в git
 
-`nodes/*.csv` кроме образца (пароли Wi-Fi и брокера), `signing_key.pem` в
-папке прошивки (ключ подписи обновлений) и `sdkconfig` (настройки конкретной
+`nodes/*.csv` кроме образцов (пароли Wi-Fi и брокера), `firmware/signing_key.pem`
+(ключ подписи обновлений, один на все прошивки) и `sdkconfig` (настройки конкретной
 сборки). Копии файлов настроек и ключа храните вне репозитория, в надёжном
 месте.

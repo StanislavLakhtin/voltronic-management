@@ -1,5 +1,7 @@
 #pragma once
 
+#include <stddef.h>
+
 #include "esp_err.h"
 
 /*
@@ -19,3 +21,11 @@ typedef struct {
 
 /* Fails with a message on the console when the node was never set up. */
 esp_err_t settings_load(settings_t *settings);
+
+/*
+ * A role's own setting, from the same memory and the same file in nodes/: for
+ * example the power node's "lines". Call after settings_load. Prints nothing,
+ * so a secret may be read too; ESP_ERR_NVS_NOT_FOUND when the key is absent,
+ * value is "" then.
+ */
+esp_err_t settings_read(const char *key, char *value, size_t size);

@@ -5,7 +5,7 @@ managed_components/
 signing_key.pem
 # Node settings hold passwords: only the example is kept
 nodes/*
-!nodes/inverter-node-example.csv
+!nodes/*-example.csv
 .DS_Store
 .idea/
 cmake-build-*/

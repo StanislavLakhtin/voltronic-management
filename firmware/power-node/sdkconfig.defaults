@@ -1,0 +1,21 @@
+CONFIG_IDF_TARGET="esp32"
+CONFIG_ESPTOOLPY_MONITOR_BAUD=115200
+
+# 4 MB of flash, two firmware slots of 1.9 MB each (partitions.csv)
+CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
+
+# A new firmware stays only once it reaches the broker (firmware.c)
+CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y
+
+# Updates are accepted only when signed with firmware/signing_key.pem, one key for
+# every role of the plant; no eFuse is burned
+CONFIG_SECURE_SIGNED_APPS_NO_SECURE_BOOT=y
+CONFIG_SECURE_SIGNED_APPS_ECDSA_SCHEME=y
+CONFIG_SECURE_SIGNED_ON_UPDATE_NO_SECURE_BOOT=y
+CONFIG_SECURE_BOOT_BUILD_SIGNED_BINARIES=y
+CONFIG_SECURE_BOOT_SIGNING_KEY="../signing_key.pem"
+
+# The image travels over plain HTTP inside the plant network; its signature protects it
+CONFIG_ESP_HTTPS_OTA_ALLOW_HTTP=y

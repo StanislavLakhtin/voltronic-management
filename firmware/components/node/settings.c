@@ -63,3 +63,19 @@ esp_err_t settings_load(settings_t *s)
     ESP_LOGI(TAG, "this is %s", s->name);
     return ESP_OK;
 }
+
+esp_err_t settings_read(const char *key, char *value, size_t size)
+{
+    nvs_handle_t nvs;
+    value[0] = '\0';
+    esp_err_t err = nvs_open("node", NVS_READONLY, &nvs);
+    if (err != ESP_OK) {
+        return err;
+    }
+    err = nvs_get_str(nvs, key, value, &size);
+    nvs_close(nvs);
+    if (err != ESP_OK) {
+        value[0] = '\0';
+    }
+    return err;
+}
