@@ -43,10 +43,12 @@ config POWER_LINE3_RX
 
 config POWER_REPLY_TIMEOUT_MS
     int "Milliseconds to wait for a PZEM to start answering"
-    default 200
+    default 150
     help
         A PZEM without voltage on its line does not answer at all, so this
-        is also part of how soon a lost line is noticed.
+        is also part of how soon a lost line is noticed, and every silent
+        line costs this much of each round. On the bench a PZEM answered
+        61-73 ms after the request: 150 ms leaves twice that.
 
 config POWER_WINDOW_S
     int "Seconds of one summary window"

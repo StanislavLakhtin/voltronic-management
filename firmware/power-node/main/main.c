@@ -231,9 +231,18 @@ static void take_sample(const sample_t *s)
     size_t i = s->line;
     aggregate_t *a = &aggregate[i];
     bool answered = s->status == MODBUS_OK;
+    /*
+     * The first answer after the module was powered is off: on the bench every
+     * PZEM gave 0.08-0.15 A and 1.7 W with no load, and a volt too little, then
+     * an honest zero. It still tells that the voltage is there, so it counts for
+     * the condition, but not for the summary.
+     */
+    bool first = a->state.condition == LINE_LOST || a->state.condition == LINE_UNKNOWN;
     if (answered) {
         bench_answer(i, s);
-        window_add(&a->window, &s->reading);
+        if (!first) {
+            window_add(&a->window, &s->reading);
+        }
     } else {
         bench_failure(i, s);
         if (s->status != MODBUS_SHORT) {
