@@ -12,21 +12,22 @@ set -eu
 server=${1:?usage: tools/release.sh <server address> [ssh user@host]}
 ssh_target=${2:-$server}
 cd "$(dirname "$0")/.."
+project=firmware/inverter-node
 
 # The version is the commit: two different builds must never share one.
 if [ -n "$(git status --porcelain)" ]; then
     echo "uncommitted changes: commit first, the version is taken from the commit" >&2
     exit 1
 fi
-idf.py build >/dev/null
-python3 tools/check_secrets.py build/voltronic_node.bin nodes/*.csv
+idf.py -C "$project" build >/dev/null
+python3 tools/check_secrets.py "$project/build/voltronic_node.bin" nodes/*.csv
 
-version=$(python3 -c 'import json; print(json.load(open("build/project_description.json"))["project_version"])')
-prefix=$(sed -n 's/^CONFIG_NODE_MQTT_TOPIC_PREFIX="\(.*\)"$/\1/p' sdkconfig)
+version=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["project_version"])' "$project/build/project_description.json")
+prefix=$(sed -n 's/^CONFIG_NODE_MQTT_TOPIC_PREFIX="\(.*\)"$/\1/p' "$project/sdkconfig")
 file="voltronic_node-$version.bin"
 url="http://$server:8123/local/firmware/$file"
 
-scp -q build/voltronic_node.bin "$ssh_target:/tmp/$file"
+scp -q "$project/build/voltronic_node.bin" "$ssh_target:/tmp/$file"
 ssh -t "$ssh_target" "sudo install -D -m 644 /tmp/$file /opt/homeassistant/config/www/firmware/$file && rm /tmp/$file"
 
 if ! curl -sf -r 0-0 -o /dev/null "$url"; then

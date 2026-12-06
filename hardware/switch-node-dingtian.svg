@@ -1,0 +1,138 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 820" width="1200" height="820" font-family="Helvetica, Arial, sans-serif" font-size="13">
+  <!-- Switch node on a Dingtian DTWONDER 4-channel relay board. See devices/dingtian-switch/README.md. -->
+  <defs>
+    <style>
+      .box { fill: #fff; stroke: #333; stroke-width: 1.5; }
+      .dev { fill: #eef5ff; stroke: #333; stroke-width: 1.5; }
+      .ats { fill: #fbeeee; stroke: #333; stroke-width: 1.5; }
+      .srv { fill: #eefaf0; stroke: #333; stroke-width: 1.5; }
+      .w { stroke: #333; stroke-width: 1.6; fill: none; }
+      .P12 { stroke: #d68910; stroke-width: 2; fill: none; }
+      .GND { stroke: #222; stroke-width: 1.8; fill: none; }
+      .IN { stroke: #148f77; stroke-width: 1.8; fill: none; }
+      .NET { stroke: #2471a3; stroke-width: 2; fill: none; stroke-dasharray: 7 5; }
+      .zone { fill: none; stroke: #999; stroke-width: 1.2; stroke-dasharray: 8 5; }
+      .title { font-size: 20px; font-weight: bold; }
+      .zonetitle { font-size: 14px; font-weight: bold; fill: #666; letter-spacing: 1px; }
+      .small { font-size: 11px; fill: #333; }
+      .tiny { font-size: 10px; fill: #555; }
+      .bold { font-weight: bold; }
+      .check { font-size: 11px; fill: #c0392b; font-weight: bold; }
+      .note { font-size: 13px; fill: #222; }
+    </style>
+  </defs>
+
+  <rect width="1200" height="820" fill="#fff"/>
+  <text x="600" y="34" text-anchor="middle" class="title">Узел переключения на Dingtian DTWONDER: 4 группы ATS на один блок</text>
+  <text x="600" y="56" text-anchor="middle" class="small">первый этап: на группу одно реле удержания и один вход положения · [проверить] — по фото клемм ATS и настройкам блока</text>
+
+  <!-- ===== server ===== -->
+  <rect x="40" y="90" width="300" height="120" class="srv"/>
+  <text x="190" y="114" text-anchor="middle" class="bold">Сервер: Mosquitto + Home Assistant</text>
+  <text x="52" y="140" class="small">решатель на каждую группу ATS:</text>
+  <text x="52" y="158" class="small">• каждые 60 с — «держать на солнце 120 с»;</text>
+  <text x="52" y="176" class="small">• сеть годна минуту — перестать повторять;</text>
+  <text x="52" y="194" class="small">• читает положение ATS со входов блока.</text>
+  <path d="M340 150 H430 V300" class="NET"/>
+  <text x="440" y="200" class="small">MQTT по Ethernet или Wi-Fi,</text>
+  <text x="440" y="215" class="small">свой пользователь брокера</text>
+
+  <!-- ===== 12 V bus ===== -->
+  <rect x="40" y="300" width="220" height="70" class="box"/>
+  <text x="150" y="326" text-anchor="middle" class="bold">шина 12 В щитовой</text>
+  <text x="150" y="344" text-anchor="middle" class="small">с резервом: диоды + модуль UPS</text>
+  <text x="150" y="360" text-anchor="middle" class="tiny">см. docs/architecture.md</text>
+  <path d="M260 320 H330 V520 H360" class="P12"/>
+  <path d="M260 352 H315 V545 H360" class="GND"/>
+  <text x="270" y="314" class="tiny">+12 В</text>
+  <text x="270" y="366" class="tiny">−</text>
+
+  <!-- ===== Dingtian ===== -->
+  <rect x="360" y="300" width="300" height="300" class="dev"/>
+  <text x="510" y="292" text-anchor="middle" class="bold">Dingtian DTWONDER, 4 канала</text>
+  <rect x="470" y="300" width="80" height="24" class="box"/>
+  <text x="510" y="316" text-anchor="middle" class="small">RJ45 / Wi-Fi</text>
+
+  <text x="368" y="524" class="small">V+</text>
+  <text x="368" y="549" class="small">V−</text>
+  <text x="368" y="568" class="check">[проверить] диапазон питания</text>
+
+  <!-- relay terminals on the right -->
+  <text x="652" y="351" text-anchor="end" class="small">Relay 1  COM / NO</text>
+  <text x="652" y="411" text-anchor="end" class="small">Relay 2  COM / NO</text>
+  <text x="652" y="471" text-anchor="end" class="small">Relay 3  COM / NO</text>
+  <text x="652" y="531" text-anchor="end" class="small">Relay 4  COM / NO</text>
+  <!-- inputs at the bottom -->
+  <text x="420" y="590" text-anchor="middle" class="small">I1</text>
+  <text x="470" y="590" text-anchor="middle" class="small">I2</text>
+  <text x="520" y="590" text-anchor="middle" class="small">I3</text>
+  <text x="570" y="590" text-anchor="middle" class="small">I4</text>
+  <text x="620" y="590" text-anchor="middle" class="small">GND</text>
+  <text x="370" y="350" class="tiny">реле: режим «включить</text>
+  <text x="370" y="363" class="tiny">на N секунд»</text>
+  <text x="370" y="377" class="check">[проверить]</text>
+  <text x="370" y="405" class="tiny">после включения питания —</text>
+  <text x="370" y="418" class="tiny">все реле выключены</text>
+  <text x="370" y="446" class="tiny">входы — сухой контакт</text>
+  <text x="370" y="459" class="tiny">на GND</text>
+  <text x="370" y="473" class="check">[проверить]</text>
+
+  <!-- relay pairs to ATS -->
+  <g class="w">
+    <path d="M660 340 H860"/><path d="M660 355 H860"/>
+    <path d="M660 380 H860" transform="translate(0,20)"/><path d="M660 395 H860" transform="translate(0,20)"/>
+    <path d="M660 420 H860" transform="translate(0,40)"/><path d="M660 435 H860" transform="translate(0,40)"/>
+    <path d="M660 460 H860" transform="translate(0,60)"/><path d="M660 475 H860" transform="translate(0,60)"/>
+  </g>
+
+  <!-- inputs down and across to the ATS position contacts -->
+  <path d="M420 600 V700 H880" class="IN"/>
+  <path d="M470 600 V690 H900" class="IN"/>
+  <path d="M520 600 V680 H920" class="IN"/>
+  <path d="M570 600 V670 H940" class="IN"/>
+  <path d="M620 600 V720 H1150" class="GND"/>
+
+  <!-- ===== ATS units ===== -->
+  <text x="1000" y="292" text-anchor="middle" class="bold">ATS групп 1–4</text>
+  <text x="1000" y="306" text-anchor="middle" class="check">[проверить по фото клемм]</text>
+
+  <g>
+    <rect x="860" y="322" width="290" height="44" class="ats"/>
+    <text x="868" y="344" class="small">COM управления</text>
+    <text x="868" y="359" class="small">«принудительно II» (солнце)</text>
+    <text x="1142" y="352" text-anchor="end" class="small bold">группа 1</text>
+  </g>
+  <g transform="translate(0,60)">
+    <rect x="860" y="322" width="290" height="44" class="ats"/>
+    <text x="868" y="344" class="small">COM управления</text>
+    <text x="868" y="359" class="small">«принудительно II» (солнце)</text>
+    <text x="1142" y="352" text-anchor="end" class="small bold">группа 2</text>
+  </g>
+  <g transform="translate(0,120)">
+    <rect x="860" y="322" width="290" height="44" class="ats"/>
+    <text x="868" y="344" class="small">COM управления</text>
+    <text x="868" y="359" class="small">«принудительно II» (солнце)</text>
+    <text x="1142" y="352" text-anchor="end" class="small bold">группа 3</text>
+  </g>
+  <g transform="translate(0,180)">
+    <rect x="860" y="322" width="290" height="44" class="ats"/>
+    <text x="868" y="344" class="small">COM управления</text>
+    <text x="868" y="359" class="small">«принудительно II» (солнце)</text>
+    <text x="1142" y="352" text-anchor="end" class="small bold">группа 4</text>
+  </g>
+
+  <!-- position contacts "II on" of each ATS: one side to an input, the other to GND -->
+  <rect x="860" y="600" width="290" height="40" class="ats"/>
+  <text x="1005" y="616" text-anchor="middle" class="small">контакты «II включён» групп 1–4:</text>
+  <text x="1005" y="631" text-anchor="middle" class="small">один вывод — на свой вход, второй — на GND</text>
+  <path d="M880 700 V640" class="IN"/>
+  <path d="M900 690 V640" class="IN"/>
+  <path d="M920 680 V640" class="IN"/>
+  <path d="M940 670 V640" class="IN"/>
+  <path d="M1150 720 V640" class="GND"/>
+  <text x="870" y="760" class="tiny">I1 — группа 1, I2 — группа 2, I3 — группа 3, I4 — группа 4</text>
+
+  <!-- notes -->
+  <text x="40" y="790" class="note">Второй этап (удержание и снятие, оба контакта положения): 2 группы на блок — реле 1, 3 удержание, 2, 4 снятие; входы I1, I3 «II включён», I2, I4 «I включён».</text>
+  <text x="40" y="810" class="note">Главное правило: подтверждение не пришло — реле отпускает само, ATS в своём автоматическом режиме.</text>
+</svg>

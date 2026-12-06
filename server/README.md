@@ -148,7 +148,7 @@ mosquitto_sub -h 127.0.0.1 -u homeassistant -P 'пароль' -t 'homeassistant/
 
 ## 6. Узел
 
-Подробно про узел, ключ подписи и прошивку — в [README.md](../README.md) проекта.
+Подробно про узел, ключ подписи и прошивку — в [firmware/inverter-node/README.md](../firmware/inverter-node/README.md).
 
 Прошивка одна для всех узлов и не содержит паролей. Имя узла, сеть Wi-Fi и
 пароли хранятся в памяти самой платы и записываются туда один раз по USB.
@@ -162,9 +162,9 @@ mosquitto_sub -h 127.0.0.1 -u homeassistant -P 'пароль' -t 'homeassistant/
 
 ```bash
 . ~/esp/esp-idf/export.sh
-idf.py flash
+idf.py -C firmware/inverter-node flash
 tools/provision.sh nodes/inverter-node-1.csv
-idf.py monitor
+idf.py -C firmware/inverter-node monitor
 ```
 
 Узел без настроек опрашивает инверторы и пишет в консоль USB, но в сеть не
@@ -201,7 +201,7 @@ Assistant раздаёт папку `www` только если она была 
 Защита:
 
 - Узел принимает только прошивку, подписанную ключом `signing_key.pem` из папки
-  проекта. Ключ не попадает в git; сохраните его копию в надёжном месте. Без
+  `firmware/inverter-node`. Ключ не попадает в git; сохраните его копию в надёжном месте. Без
   него новые прошивки по сети не установятся, останется только USB.
 - Новая прошивка остаётся, только если за 10 минут подключилась к брокеру.
   Иначе узел сам возвращается к прежней.

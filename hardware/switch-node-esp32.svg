@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 1060" width="1400" height="1060" font-family="Helvetica, Arial, sans-serif" font-size="13">
-  <!-- ATS control box: ESP32, the repeating block for 4 groups, ATS terminals, power. See docs/ats-control.md. -->
+  <!-- ATS control box: ESP32, the repeating block for 4 groups, ATS terminals, power. See firmware/switch-node/README.md. -->
   <defs>
     <style>
       .box { fill: #fff; stroke: #333; stroke-width: 1.5; }
@@ -58,7 +58,7 @@
   <path d="M90 480 H40 V600" class="UART"/>
   <path d="M90 505 H55 V600" class="UART"/>
   <text x="48" y="618" text-anchor="middle" class="tiny">к трём PZEM:</text>
-  <text x="48" y="631" text-anchor="middle" class="tiny">pzem-stabilizers.svg</text>
+  <text x="48" y="631" text-anchor="middle" class="tiny">power-node.svg</text>
 
   <!-- ESP32 5V input -->
   <path d="M170 560 V590" class="P5"/>

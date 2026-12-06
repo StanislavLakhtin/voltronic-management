@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 900" width="1100" height="900" font-family="Helvetica, Arial, sans-serif" font-size="13">
-  <!-- Grid measurement for the ATS controller: three PZEM-004T on the stabilizer outputs. See docs/ats-control.md. -->
+  <!-- Grid measurement for the ATS controller: three PZEM-004T on the stabilizer outputs. See firmware/power-node/README.md. -->
   <defs>
     <style>
       .box { fill: #fff; stroke: #333; stroke-width: 1.5; }

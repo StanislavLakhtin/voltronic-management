@@ -4,7 +4,7 @@
 The firmware is published for download, so a password inside it would be
 handed to anyone in the network. Names the file and the key, never the value.
 
-    tools/check_secrets.py build/voltronic_node.bin nodes/*.csv
+    tools/check_secrets.py firmware/inverter-node/build/voltronic_node.bin nodes/*.csv
 """
 import csv
 import sys

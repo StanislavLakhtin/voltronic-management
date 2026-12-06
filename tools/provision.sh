@@ -21,7 +21,7 @@ fi
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
-# 0x6000: the size of the nvs partition in partitions.csv
+# 0x6000: the size of the nvs partition in firmware/inverter-node/partitions.csv
 python "$IDF_PATH/components/nvs_flash/nvs_partition_generator/nvs_partition_gen.py" \
     generate "$csv" "$work/nvs.bin" 0x6000 >/dev/null
 python "$IDF_PATH/components/partition_table/parttool.py" ${port:+--port "$port"} \
