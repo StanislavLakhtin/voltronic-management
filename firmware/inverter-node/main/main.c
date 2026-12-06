@@ -28,6 +28,7 @@
 
 #include "esp_check.h"
 #include "esp_log.h"
+#include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 
@@ -92,17 +93,19 @@ static void publish_warnings(char port, const char *qpiws)
 }
 
 /*
- * Sends one command, prints the outcome, publishes a valid reply; true if the
- * inverter answered. Ports are polled from their own tasks, so the console line
- * is put together first and printed in one call: lines of two ports never mix.
+ * Sends one command and prints the outcome; true if the inverter answered. A
+ * valid reply is left in text (otherwise text is empty) and published, unless
+ * hold says it cannot be believed yet. Ports are polled from their own tasks,
+ * so the console line is put together first and printed in one call: lines of
+ * two ports never mix.
  */
-static bool ask(const port_t *port, const char *command)
+static bool ask(const port_t *port, const char *command, bool hold, char text[REPLY_MAX])
 {
     uint8_t frame[PI30_FRAME_MAX];
     uint8_t raw[REPLY_MAX];
-    char text[REPLY_MAX];
     char shown[REPLY_MAX * 4 + 1];   /* raw bytes escaped: up to four characters each, then the end */
 
+    text[0] = '\0';
     size_t frame_len = pi30_frame(command, frame, sizeof frame);
     port->ops->clear_rx(port);
     port->ops->write(port, frame, frame_len);
@@ -112,10 +115,13 @@ static bool ask(const port_t *port, const char *command)
         printf("%c %-8s !! no reply\n", port->name, command);
         return false;
     }
-    pi30_status_t status = pi30_check(raw, len, text, sizeof text);
+    pi30_status_t status = pi30_check(raw, len, text, REPLY_MAX);
     switch (status) {
         case PI30_OK: {
-            printf("%c %-8s -> %s\n", port->name, command, text);
+            printf("%c %-8s -> %s%s\n", port->name, command, text, hold ? "   [held: starting up]" : "");
+            if (hold) {
+                return true;
+            }
             char subtopic[16];
             snprintf(subtopic, sizeof subtopic, "%c/%s", port->name, command);
             mqtt_link_publish(subtopic, text);
@@ -126,13 +132,16 @@ static bool ask(const port_t *port, const char *command)
         }
         case PI30_NAK:
             printf("%c %-8s -> NAK\n", port->name, command);
+            text[0] = '\0';
             return true;   /* refused, but the inverter is there */
         case PI30_BAD_CRC:
             printf("%c %-8s -> %s   [%s]\n", port->name, command, text, pi30_status_name(status));
+            text[0] = '\0';
             return false;  /* damaged on the line: not worth publishing */
         default:   /* with a jumper on the RS232 side this shows our own frame coming back */
             escape(shown, sizeof shown, raw, len);
             printf("%c %-8s !! %s: %s\n", port->name, command, pi30_status_name(status), shown);
+            text[0] = '\0';
             return false;
     }
 }
@@ -140,9 +149,65 @@ static bool ask(const port_t *port, const char *command)
 /* Asks every command on one port; true if at least one got an answer. */
 static bool ask_port(const port_t *port, const char *const *commands, size_t count)
 {
+    char text[REPLY_MAX];
     bool answered = false;
     for (size_t i = 0; i < count; i++) {
-        answered |= ask(port, commands[i]);
+        answered |= ask(port, commands[i], false, text);
+    }
+    return answered;
+}
+
+/*
+ * An inverter that is starting up reports nonsense for a while: at dawn the
+ * GD11048MHB came out of Standby into Battery mode claiming 80 % charge for
+ * two and a half minutes, then said 22 %, and showed 90 % again during a later
+ * Power on. So its measurements (QPIGS, Q1) are held back for
+ * CONFIG_NODE_WARMUP_S after it is seen starting: in Power on, or running right
+ * after it was stopped (silent, Standby, Shutdown, Fault). Its mode and warnings
+ * still go out at once: they are what tells how the start goes. An inverter
+ * found already running when the node starts is believed at once, so an update
+ * or a restart of the node costs no readings.
+ */
+typedef enum { RUN_UNKNOWN, RUN_STOPPED, RUN_RUNNING } run_state_t;
+
+typedef struct {
+    const port_t *port;
+    run_state_t state;
+    int64_t trusted_from_us;   /* esp_timer time; measurements before it are held */
+} inverter_t;
+
+/* mode: the QMOD letter, or '\0' when the inverter did not answer at all. */
+static void note_mode(inverter_t *inv, char mode)
+{
+    bool stopped = mode == '\0' || mode == 'S' || mode == 'D' || mode == 'F';
+    bool starting = mode == 'P' || (!stopped && inv->state == RUN_STOPPED);
+    if (starting) {
+        inv->trusted_from_us = esp_timer_get_time() + (int64_t)CONFIG_NODE_WARMUP_S * 1000000;
+        ESP_LOGI(TAG, "%c: starting up (mode %c), measurements held for %d s",
+                 inv->port->name, mode, CONFIG_NODE_WARMUP_S);
+    }
+    inv->state = stopped || mode == 'P' ? RUN_STOPPED : RUN_RUNNING;
+}
+
+static bool is_measurement(const char *command)
+{
+    return strcmp(command, "QPIGS") == 0 || strcmp(command, "Q1") == 0;
+}
+
+/* One live cycle: QMOD comes first, so the mode is known before the measurements. */
+static bool ask_live(inverter_t *inv)
+{
+    char text[REPLY_MAX];
+    bool answered = false;
+    for (size_t i = 0; i < COUNT(LIVE); i++) {
+        bool hold = is_measurement(LIVE[i]) && esp_timer_get_time() < inv->trusted_from_us;
+        answered |= ask(inv->port, LIVE[i], hold, text);
+        if (strcmp(LIVE[i], "QMOD") == 0 && text[0] != '\0') {
+            note_mode(inv, text[0]);
+        }
+    }
+    if (!answered) {
+        note_mode(inv, '\0');
     }
     return answered;
 }
@@ -196,6 +261,7 @@ static void wait_period(TickType_t *wake)
 static void poll_port(void *arg)
 {
     const port_t *port = arg;
+    inverter_t inverter = {.port = port, .state = RUN_UNKNOWN};
     char status_topic[] = "?/status";
     status_topic[0] = port->name;
 
@@ -204,7 +270,7 @@ static void poll_port(void *arg)
         if (cycle % SETTINGS_EVERY_CYCLES == 0) {
             ask_port(port, SETTINGS, COUNT(SETTINGS));
         }
-        bool alive = ask_port(port, LIVE, COUNT(LIVE));
+        bool alive = ask_live(&inverter);
         mqtt_link_publish(status_topic, alive ? "online" : "offline");
         /* The first cycle asks everything: the deepest the stack goes, but only if the
          * inverter answers and the broker is up, since a silent port publishes nothing. */

@@ -40,6 +40,15 @@ config NODE_POLL_PERIOD_S
     int "Seconds between live polls"
     default 10
 
+config NODE_WARMUP_S
+    int "Seconds measurements are held after an inverter starts up"
+    default 240
+    help
+        A starting inverter reports nonsense for a while (80-90 % charge on
+        an empty battery, seen for two and a half minutes at dawn). Its
+        measurements are not published until this long after it was seen in
+        Power on, or running right after it was stopped.
+
 endmenu
 
 endmenu
