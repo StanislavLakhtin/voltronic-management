@@ -57,7 +57,7 @@ modbus_status_t modbus_parse_read(const uint8_t *frame, size_t len, uint8_t addr
             return MODBUS_BAD_CRC;
         }
         *exception = frame[2];
-        return frame[0] == address ? MODBUS_EXCEPTION : MODBUS_WRONG_ADDRESS;
+        return address == MODBUS_ANY_ADDRESS || frame[0] == address ? MODBUS_EXCEPTION : MODBUS_WRONG_ADDRESS;
     }
     size_t expected = MODBUS_READ_REPLY_LEN(count);
     if (len < expected || frame[2] != 2 * count) {
@@ -66,7 +66,7 @@ modbus_status_t modbus_parse_read(const uint8_t *frame, size_t len, uint8_t addr
     if (!crc_matches(frame, expected)) {
         return MODBUS_BAD_CRC;
     }
-    if (frame[0] != address) {
+    if (address != MODBUS_ANY_ADDRESS && frame[0] != address) {
         return MODBUS_WRONG_ADDRESS;
     }
     if (frame[1] != MODBUS_READ_INPUT) {

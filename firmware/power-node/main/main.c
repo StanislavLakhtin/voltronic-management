@@ -1,14 +1,15 @@
 /*
- * Power node: one ESP32 reads up to three PZEM-004T V3.0 on one UART, one
- * PZEM per line (the output of a stabilizer, or a grid input). Wiring and the
- * reasons behind it: firmware/power-node/README.md, hardware/power-node.svg.
+ * Power node: one ESP32 reads up to three PZEM-004T V3.0, one PZEM per line
+ * (the output of a stabilizer, or a grid input), each on its own pair of
+ * wires, all through one UART that visits them in turn (pzem_bus.h). Wiring
+ * and the reasons behind it: firmware/power-node/README.md, hardware/power-node.svg.
  *
  * The work is a pipeline, one task per stage, so a slow broker never delays
  * the bus and a silent module never delays the sending:
  *
  *   bus task ──samples──► watcher ──► MQTT
  *
- * The bus is one wire, so one task asks the modules in turn, as fast as they
+ * There is one UART, so one task asks the modules in turn, as fast as they
  * answer. This first stage is for the bench: the watcher prints every change
  * of the readings with the time since the previous one, statistics every
  * 30 s, and the moment a module falls silent (no voltage on its line), which
@@ -44,8 +45,15 @@ static const char *TAG = "power";
 
 typedef struct {
     char name[LINE_NAME_MAX];   /* "L1": a topic level, a word in the log */
-    uint8_t address;            /* its PZEM's Modbus address: the line's place in the list, from 1 */
+    int tx_pin, rx_pin;         /* its PZEM's own pair of wires */
 } line_t;
+
+/* The pairs of pins, in the order of the lines. */
+static const int LINE_PINS[LINES_MAX][2] = {
+    {CONFIG_POWER_LINE1_TX, CONFIG_POWER_LINE1_RX},
+    {CONFIG_POWER_LINE2_TX, CONFIG_POWER_LINE2_RX},
+    {CONFIG_POWER_LINE3_TX, CONFIG_POWER_LINE3_RX},
+};
 
 static line_t lines[LINES_MAX];
 static size_t line_count;
@@ -65,8 +73,8 @@ static QueueHandle_t samples;
 
 /*
  * The node's lines from its setting "lines", names separated by spaces, for
- * example "L1 L2 L3" or "GRID"; CONFIG_POWER_LINES when it is not set. The PZEM
- * of the first line has address 1, of the second 2, and so on.
+ * example "L1 L2 L3" or "GRID"; CONFIG_POWER_LINES when it is not set. The first
+ * line is the PZEM on the first pair of pins, the second on the second.
  */
 static void load_lines(void)
 {
@@ -82,8 +90,10 @@ static void load_lines(void)
             continue;
         }
         strlcpy(lines[line_count].name, word, LINE_NAME_MAX);
-        lines[line_count].address = (uint8_t)(line_count + 1);
-        ESP_LOGI(TAG, "line %s: PZEM at address %u", lines[line_count].name, lines[line_count].address);
+        lines[line_count].tx_pin = LINE_PINS[line_count][0];
+        lines[line_count].rx_pin = LINE_PINS[line_count][1];
+        ESP_LOGI(TAG, "line %s: PZEM on TX GPIO%d, RX GPIO%d", lines[line_count].name,
+                 lines[line_count].tx_pin, lines[line_count].rx_pin);
         line_count++;
     }
 }
@@ -97,7 +107,7 @@ static void bus_task(void *arg)
     for (;;) {
         for (size_t i = 0; i < line_count; i++) {
             sample_t s = {.line = (uint8_t)i};
-            s.status = pzem_bus_read(lines[i].address, &s.reading, &s.reply_us);
+            s.status = pzem_bus_read(lines[i].tx_pin, lines[i].rx_pin, &s.reading, &s.reply_us);
             s.at_us = esp_timer_get_time();
             if (xQueueSend(samples, &s, 0) != pdTRUE && dropped++ % 100 == 0) {
                 ESP_LOGW(TAG, "the watcher falls behind: %u samples dropped", dropped);
@@ -257,7 +267,7 @@ void app_main(void)
         ESP_LOGE(TAG, "no lines to watch: set \"lines\" in the node's settings");
         return;
     }
-    if (pzem_bus_open(CONFIG_POWER_UART, CONFIG_POWER_PIN_TX, CONFIG_POWER_PIN_RX) != ESP_OK) {
+    if (pzem_bus_open(CONFIG_POWER_UART) != ESP_OK) {
         ESP_LOGE(TAG, "the PZEM bus did not open");
         return;
     }

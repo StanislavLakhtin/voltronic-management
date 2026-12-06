@@ -1,0 +1,200 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 960" width="1200" height="960" font-family="Helvetica, Arial, sans-serif" font-size="13">
+  <!-- Bench for the power node: three PZEM-004T on a power strip, one ESP32. See firmware/power-node/README.md, "Bench". -->
+  <defs>
+    <style>
+      .box { fill: #fff; stroke: #333; stroke-width: 1.5; }
+      .pzem { fill: #fdf6e3; stroke: #333; stroke-width: 1.5; }
+      .esp { fill: #eef5ff; stroke: #333; stroke-width: 1.5; }
+      .strip { fill: #f4f4f4; stroke: #333; stroke-width: 1.5; }
+      .L { stroke: #c0392b; stroke-width: 2.2; fill: none; }
+      .N { stroke: #2471a3; stroke-width: 2.2; fill: none; }
+      .LOAD { stroke: #c0392b; stroke-width: 3.2; fill: none; }
+      .CT { stroke: #d68910; stroke-width: 1.8; fill: none; stroke-dasharray: 6 4; }
+      .V33 { stroke: #1e8449; stroke-width: 1.8; fill: none; }
+      .GND { stroke: #222; stroke-width: 1.8; fill: none; }
+      .TXL { stroke: #7d3c98; stroke-width: 1.8; fill: none; }
+      .RXL { stroke: #a04000; stroke-width: 1.8; fill: none; }
+      .zone { fill: none; stroke: #999; stroke-width: 1.2; stroke-dasharray: 8 5; }
+      .title { font-size: 20px; font-weight: bold; }
+      .zonetitle { font-size: 14px; font-weight: bold; fill: #666; letter-spacing: 1px; }
+      .small { font-size: 11px; fill: #333; }
+      .tiny { font-size: 10px; fill: #555; }
+      .bold { font-weight: bold; }
+      .warn { font-size: 12px; fill: #c0392b; font-weight: bold; }
+      .note { font-size: 13px; fill: #222; }
+    </style>
+  </defs>
+
+  <rect width="1200" height="960" fill="#fff"/>
+  <text x="600" y="34" text-anchor="middle" class="title">Стенд узла сети: три PZEM-004T и одна ESP32</text>
+  <text x="600" y="56" text-anchor="middle" class="small">каждый модуль — на своей розетке с выключателем и на своей паре проводов к ESP32; адреса и выпаивание R9 не нужны</text>
+
+  <rect x="20" y="80" width="640" height="720" class="zone"/>
+  <text x="340" y="102" text-anchor="middle" class="warn">230 В · ТОЛЬКО НА ИЗОЛИРУЮЩЕМ ОСНОВАНИИ, ПОД КРЫШКОЙ</text>
+  <rect x="680" y="80" width="500" height="720" class="zone"/>
+  <text x="930" y="102" text-anchor="middle" class="zonetitle">3,3 В · РАЗВЯЗАНО ОПТОПАРАМИ PZEM</text>
+
+  <!-- ===== power strip ===== -->
+  <rect x="40" y="130" width="150" height="640" class="strip"/>
+  <text x="115" y="150" text-anchor="middle" class="bold">Удлинитель</text>
+  <text x="115" y="166" text-anchor="middle" class="tiny">выключатель у розеток</text>
+
+  <g id="socket1">
+    <rect x="60" y="190" width="110" height="70" class="box"/>
+    <text x="115" y="212" text-anchor="middle" class="small bold">розетка 1 · S1</text>
+    <text x="70" y="234" class="tiny">L</text>
+    <text x="70" y="252" class="tiny">N</text>
+  </g>
+  <g transform="translate(0,200)">
+    <rect x="60" y="190" width="110" height="70" class="box"/>
+    <text x="115" y="212" text-anchor="middle" class="small bold">розетка 2 · S2</text>
+    <text x="70" y="234" class="tiny">L</text>
+    <text x="70" y="252" class="tiny">N</text>
+  </g>
+  <g transform="translate(0,400)">
+    <rect x="60" y="190" width="110" height="70" class="box"/>
+    <text x="115" y="212" text-anchor="middle" class="small bold">розетка 3 · S3</text>
+    <text x="70" y="234" class="tiny">L</text>
+    <text x="70" y="252" class="tiny">N</text>
+  </g>
+
+  <!-- socket wires to every PZEM: L through a fuse, N straight -->
+  <g>
+    <path d="M170 230 H230" class="L"/>
+    <rect x="230" y="221" width="40" height="18" class="box"/>
+    <text x="250" y="234" text-anchor="middle" class="tiny">0,5 А</text>
+    <path d="M270 230 H470" class="L"/>
+    <path d="M170 248 H470" class="N"/>
+  </g>
+  <g transform="translate(0,200)">
+    <path d="M170 230 H230" class="L"/>
+    <rect x="230" y="221" width="40" height="18" class="box"/>
+    <text x="250" y="234" text-anchor="middle" class="tiny">0,5 А</text>
+    <path d="M270 230 H470" class="L"/>
+    <path d="M170 248 H470" class="N"/>
+  </g>
+  <g transform="translate(0,400)">
+    <path d="M170 230 H230" class="L"/>
+    <rect x="230" y="221" width="40" height="18" class="box"/>
+    <text x="250" y="234" text-anchor="middle" class="tiny">0,5 А</text>
+    <path d="M270 230 H470" class="L"/>
+    <path d="M170 248 H470" class="N"/>
+  </g>
+
+  <!-- ===== load: one L wire through all three current transformers ===== -->
+  <rect x="60" y="690" width="110" height="60" class="box"/>
+  <text x="115" y="712" text-anchor="middle" class="small bold">розетка 4</text>
+  <text x="115" y="728" text-anchor="middle" class="tiny">нагрузка</text>
+  <path d="M170 720 H330 V140 H390 V730" class="LOAD"/>
+  <text x="345" y="132" class="tiny">фазная жила нагрузки сквозь три кольца</text>
+  <circle cx="390" cy="290" r="13" stroke="#d68910" stroke-width="2.5" fill="none"/>
+  <circle cx="390" cy="490" r="13" stroke="#d68910" stroke-width="2.5" fill="none"/>
+  <circle cx="390" cy="690" r="13" stroke="#d68910" stroke-width="2.5" fill="none"/>
+  <text x="390" y="320" text-anchor="middle" class="tiny">ТТ #1</text>
+  <text x="390" y="520" text-anchor="middle" class="tiny">ТТ #2</text>
+  <text x="390" y="720" text-anchor="middle" class="tiny">ТТ #3</text>
+  <path d="M403 290 H470" class="CT"/>
+  <path d="M403 490 H470" class="CT"/>
+  <path d="M403 690 H470" class="CT"/>
+  <rect x="470" y="740" width="170" height="44" class="box"/>
+  <text x="555" y="760" text-anchor="middle" class="small bold">чайник или лампа</text>
+  <text x="555" y="775" text-anchor="middle" class="tiny">N — обратно в розетку 4</text>
+  <path d="M390 730 V762 H470" class="LOAD"/>
+
+  <!-- ===== three PZEM ===== -->
+  <g id="pzem1">
+    <rect x="470" y="190" width="170" height="140" class="pzem"/>
+    <text x="555" y="210" text-anchor="middle" class="bold">PZEM-004T #1</text>
+    <text x="478" y="234" class="small">L</text>
+    <text x="478" y="252" class="small">N</text>
+    <text x="478" y="294" class="small">CT</text>
+    <text x="632" y="230" text-anchor="end" class="small">5V</text>
+    <text x="632" y="252" text-anchor="end" class="small">RX</text>
+    <text x="632" y="274" text-anchor="end" class="small">TX</text>
+    <text x="632" y="296" text-anchor="end" class="small">GND</text>
+    <text x="632" y="318" text-anchor="end" class="tiny">CF — не подключать</text>
+  </g>
+  <g transform="translate(0,200)">
+    <rect x="470" y="190" width="170" height="140" class="pzem"/>
+    <text x="555" y="210" text-anchor="middle" class="bold">PZEM-004T #2</text>
+    <text x="478" y="234" class="small">L</text>
+    <text x="478" y="252" class="small">N</text>
+    <text x="478" y="294" class="small">CT</text>
+    <text x="632" y="230" text-anchor="end" class="small">5V</text>
+    <text x="632" y="252" text-anchor="end" class="small">RX</text>
+    <text x="632" y="274" text-anchor="end" class="small">TX</text>
+    <text x="632" y="296" text-anchor="end" class="small">GND</text>
+    <text x="632" y="318" text-anchor="end" class="tiny">CF — не подключать</text>
+  </g>
+  <g transform="translate(0,400)">
+    <rect x="470" y="190" width="170" height="140" class="pzem"/>
+    <text x="555" y="210" text-anchor="middle" class="bold">PZEM-004T #3</text>
+    <text x="478" y="234" class="small">L</text>
+    <text x="478" y="252" class="small">N</text>
+    <text x="478" y="294" class="small">CT</text>
+    <text x="632" y="230" text-anchor="end" class="small">5V</text>
+    <text x="632" y="252" text-anchor="end" class="small">RX</text>
+    <text x="632" y="274" text-anchor="end" class="small">TX</text>
+    <text x="632" y="296" text-anchor="end" class="small">GND</text>
+    <text x="632" y="318" text-anchor="end" class="tiny">CF — не подключать</text>
+  </g>
+
+  <!-- ===== TTL side: shared power, a pair of wires per module ===== -->
+  <g>
+    <path d="M640 226 H760" class="V33"/><circle cx="760" cy="226" r="3.5" fill="#1e8449"/>
+    <path d="M640 292 H790" class="GND"/><circle cx="790" cy="292" r="3.5" fill="#222"/>
+    <path d="M640 248 H920" class="TXL"/>
+    <path d="M640 270 H920" class="RXL"/>
+  </g>
+  <g transform="translate(0,200)">
+    <path d="M640 226 H760" class="V33"/><circle cx="760" cy="226" r="3.5" fill="#1e8449"/>
+    <path d="M640 292 H790" class="GND"/><circle cx="790" cy="292" r="3.5" fill="#222"/>
+    <path d="M640 248 H920" class="TXL"/>
+    <path d="M640 270 H920" class="RXL"/>
+  </g>
+  <g transform="translate(0,400)">
+    <path d="M640 226 H760" class="V33"/><circle cx="760" cy="226" r="3.5" fill="#1e8449"/>
+    <path d="M640 292 H790" class="GND"/><circle cx="790" cy="292" r="3.5" fill="#222"/>
+    <path d="M640 248 H920" class="TXL"/>
+    <path d="M640 270 H920" class="RXL"/>
+  </g>
+  <path d="M760 226 V626" class="V33"/>
+  <path d="M790 292 V692" class="GND"/>
+  <text x="760" y="180" text-anchor="middle" class="small">3V3</text>
+  <text x="790" y="180" text-anchor="middle" class="small">GND</text>
+
+  <!-- ===== ESP32 ===== -->
+  <rect x="920" y="190" width="130" height="520" class="esp"/>
+  <text x="985" y="182" text-anchor="middle" class="bold">ESP32 DevKit</text>
+  <text x="928" y="252" class="small">GPIO17 (TX)</text>
+  <text x="928" y="274" class="small">GPIO16 (RX)</text>
+  <text x="928" y="345" class="small">3V3</text>
+  <text x="928" y="370" class="small">GND</text>
+  <text x="928" y="452" class="small">GPIO25 (TX)</text>
+  <text x="928" y="474" class="small">GPIO34 (RX)</text>
+  <text x="928" y="652" class="small">GPIO26 (TX)</text>
+  <text x="928" y="674" class="small">GPIO35 (RX)</text>
+  <path d="M760 341 H920" class="V33"/><circle cx="760" cy="341" r="3.5" fill="#1e8449"/>
+  <path d="M790 366 H920" class="GND"/><circle cx="790" cy="366" r="3.5" fill="#222"/>
+  <text x="985" y="540" text-anchor="middle" class="tiny">UART2 обходит</text>
+  <text x="985" y="554" text-anchor="middle" class="tiny">три пары по очереди</text>
+  <rect x="960" y="710" width="50" height="16" class="box"/>
+  <text x="985" y="722" text-anchor="middle" class="tiny">USB</text>
+  <text x="1060" y="752" text-anchor="end" class="small">к ноутбуку: прошивка, журнал, питание</text>
+
+  <!-- legend -->
+  <g transform="translate(30,830)">
+    <path d="M0 0 H30" class="L"/><text x="36" y="4" class="small">фаза 230 В</text>
+    <path d="M120 0 H150" class="N"/><text x="156" y="4" class="small">нейтраль</text>
+    <path d="M230 0 H260" class="LOAD"/><text x="266" y="4" class="small">жила нагрузки</text>
+    <path d="M360 0 H390" class="CT"/><text x="396" y="4" class="small">провода ТТ</text>
+    <path d="M480 0 H510" class="V33"/><text x="516" y="4" class="small">3,3 В</text>
+    <path d="M570 0 H600" class="GND"/><text x="606" y="4" class="small">земля</text>
+    <path d="M660 0 H690" class="TXL"/><text x="696" y="4" class="small">ESP32 TX → PZEM RX</text>
+    <path d="M840 0 H870" class="RXL"/><text x="876" y="4" class="small">PZEM TX → ESP32 RX</text>
+  </g>
+  <text x="30" y="870" class="note">• Плата PZEM целиком под сетевым напряжением, кроме разъёма TTL: не трогать при включённом удлинителе, собирать без напряжения.</text>
+  <text x="30" y="890" class="note">• Выключатель розетки N = пропадание линии N; выключатель всего удлинителя = пропадание всех трёх линий сразу.</text>
+  <text x="30" y="910" class="note">• Жилу нагрузки — отрезком удлинителя с разделёнными жилами: через кольцо идёт только фаза, иначе ток L и N взаимно гасятся.</text>
+  <text x="30" y="930" class="note">• Порядок: собрать без напряжения → USB к ESP32 → включать розетки по одной и смотреть журнал.</text>
+</svg>

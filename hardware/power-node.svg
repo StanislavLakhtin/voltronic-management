@@ -11,13 +11,14 @@
       .V33 { stroke: #1e8449; stroke-width: 1.8; fill: none; }
       .GND { stroke: #222; stroke-width: 1.8; fill: none; }
       .TXL { stroke: #7d3c98; stroke-width: 1.8; fill: none; }
-      .RXL { stroke: #148f77; stroke-width: 1.8; fill: none; }
+      .RXL { stroke: #a04000; stroke-width: 1.8; fill: none; }
       .zone { fill: none; stroke: #999; stroke-width: 1.2; stroke-dasharray: 8 5; }
       .title { font-size: 20px; font-weight: bold; }
       .zonetitle { font-size: 14px; font-weight: bold; fill: #666; letter-spacing: 1px; }
       .small { font-size: 11px; fill: #444; }
       .bold { font-weight: bold; }
       .note { font-size: 13px; fill: #222; }
+      .tiny { font-size: 10px; fill: #555; }
     </style>
   </defs>
 
@@ -63,7 +64,7 @@
     <!-- PZEM -->
     <rect x="610" y="140" width="170" height="160" class="pzem"/>
     <text x="695" y="160" text-anchor="middle" class="bold">PZEM-004T #1</text>
-    <text x="695" y="178" text-anchor="middle" class="small">адрес 0x01</text>
+    <text x="695" y="178" text-anchor="middle" class="small">адрес не нужен: 0xF8</text>
     <text x="618" y="214" class="small">L</text>
     <text x="618" y="254" class="small">N</text>
     <text x="618" y="294" class="small">CT</text>
@@ -73,12 +74,10 @@
     <text x="772" y="279" text-anchor="end" class="small">TX</text>
     <path d="M780 200 H840" class="V33"/>
     <path d="M780 225 H870" class="GND"/>
-    <path d="M780 250 H900" class="TXL"/>
-    <path d="M780 275 H930" class="RXL"/>
+    <path d="M780 250 H975" class="TXL"/>
+    <path d="M780 275 H975" class="RXL"/>
     <circle cx="840" cy="200" r="3.5" fill="#1e8449"/>
     <circle cx="870" cy="225" r="3.5" fill="#222"/>
-    <circle cx="900" cy="250" r="3.5" fill="#7d3c98"/>
-    <circle cx="930" cy="275" r="3.5" fill="#148f77"/>
   </g>
 
   <!-- ===== rows 2 and 3: the same drawing moved down ===== -->
@@ -105,7 +104,7 @@
     <path d="M300 182 V290 H610" class="CT"/>
     <rect x="610" y="140" width="170" height="160" class="pzem"/>
     <text x="695" y="160" text-anchor="middle" class="bold">PZEM-004T #2</text>
-    <text x="695" y="178" text-anchor="middle" class="small">адрес 0x02</text>
+    <text x="695" y="178" text-anchor="middle" class="small">адрес не нужен: 0xF8</text>
     <text x="618" y="214" class="small">L</text>
     <text x="618" y="254" class="small">N</text>
     <text x="618" y="294" class="small">CT</text>
@@ -115,12 +114,10 @@
     <text x="772" y="279" text-anchor="end" class="small">TX</text>
     <path d="M780 200 H840" class="V33"/>
     <path d="M780 225 H870" class="GND"/>
-    <path d="M780 250 H900" class="TXL"/>
-    <path d="M780 275 H930" class="RXL"/>
+    <path d="M780 250 H975" class="TXL"/>
+    <path d="M780 275 H975" class="RXL"/>
     <circle cx="840" cy="200" r="3.5" fill="#1e8449"/>
     <circle cx="870" cy="225" r="3.5" fill="#222"/>
-    <circle cx="900" cy="250" r="3.5" fill="#7d3c98"/>
-    <circle cx="930" cy="275" r="3.5" fill="#148f77"/>
   </g>
 
   <g transform="translate(0,400)">
@@ -146,7 +143,7 @@
     <path d="M300 182 V290 H610" class="CT"/>
     <rect x="610" y="140" width="170" height="160" class="pzem"/>
     <text x="695" y="160" text-anchor="middle" class="bold">PZEM-004T #3</text>
-    <text x="695" y="178" text-anchor="middle" class="small">адрес 0x03</text>
+    <text x="695" y="178" text-anchor="middle" class="small">адрес не нужен: 0xF8</text>
     <text x="618" y="214" class="small">L</text>
     <text x="618" y="254" class="small">N</text>
     <text x="618" y="294" class="small">CT</text>
@@ -156,39 +153,37 @@
     <text x="772" y="279" text-anchor="end" class="small">TX</text>
     <path d="M780 200 H840" class="V33"/>
     <path d="M780 225 H870" class="GND"/>
-    <path d="M780 250 H900" class="TXL"/>
-    <path d="M780 275 H930" class="RXL"/>
+    <path d="M780 250 H975" class="TXL"/>
+    <path d="M780 275 H975" class="RXL"/>
     <circle cx="840" cy="200" r="3.5" fill="#1e8449"/>
     <circle cx="870" cy="225" r="3.5" fill="#222"/>
-    <circle cx="900" cy="250" r="3.5" fill="#7d3c98"/>
-    <circle cx="930" cy="275" r="3.5" fill="#148f77"/>
   </g>
 
-  <!-- ===== shared TTL line ===== -->
+  <!-- ===== power of the TTL side: shared; data: a pair of wires per module ===== -->
   <path d="M840 200 V600" class="V33"/>
   <path d="M870 225 V625" class="GND"/>
-  <path d="M900 250 V650" class="TXL"/>
-  <path d="M930 275 V675" class="RXL"/>
   <text x="840" y="190" text-anchor="middle" class="small">3V3</text>
   <text x="870" y="190" text-anchor="middle" class="small">GND</text>
 
-  <!-- ESP32: its pins sit between rows 1 and 2, where the shared line is free -->
-  <rect x="975" y="296" width="95" height="94" class="esp"/>
-  <text x="1022" y="288" text-anchor="middle" class="bold">ESP32</text>
-  <text x="981" y="319" class="small">3V3</text>
-  <text x="981" y="339" class="small">GND</text>
-  <text x="981" y="359" class="small">GPIO17 TX2</text>
-  <text x="981" y="379" class="small">GPIO16 RX2</text>
-  <path d="M840 315 H975" class="V33"/>
-  <path d="M870 335 H975" class="GND"/>
-  <path d="M900 355 H975" class="TXL"/>
-  <path d="M930 375 H975" class="RXL"/>
-  <circle cx="840" cy="315" r="3.5" fill="#1e8449"/>
-  <circle cx="870" cy="335" r="3.5" fill="#222"/>
-  <circle cx="900" cy="355" r="3.5" fill="#7d3c98"/>
-  <circle cx="930" cy="375" r="3.5" fill="#148f77"/>
-  <text x="1022" y="408" text-anchor="middle" class="small">Modbus RTU</text>
-  <text x="1022" y="424" text-anchor="middle" class="small">9600, 8N1</text>
+  <!-- ESP32: one UART visits the three pairs in turn through the GPIO matrix -->
+  <rect x="975" y="180" width="100" height="520" class="esp"/>
+  <text x="1025" y="172" text-anchor="middle" class="bold">ESP32</text>
+  <text x="981" y="254" class="small">GPIO17 (TX)</text>
+  <text x="981" y="279" class="small">GPIO16 (RX)</text>
+  <text x="981" y="324" class="small">3V3</text>
+  <text x="981" y="349" class="small">GND</text>
+  <text x="981" y="454" class="small">GPIO25 (TX)</text>
+  <text x="981" y="479" class="small">GPIO34 (RX)</text>
+  <text x="981" y="654" class="small">GPIO26 (TX)</text>
+  <text x="981" y="679" class="small">GPIO35 (RX)</text>
+  <path d="M840 320 H975" class="V33"/>
+  <path d="M870 345 H975" class="GND"/>
+  <circle cx="840" cy="320" r="3.5" fill="#1e8449"/>
+  <circle cx="870" cy="345" r="3.5" fill="#222"/>
+  <text x="1025" y="540" text-anchor="middle" class="tiny">UART2 обходит</text>
+  <text x="1025" y="554" text-anchor="middle" class="tiny">пары по очереди,</text>
+  <text x="1025" y="568" text-anchor="middle" class="tiny">Modbus RTU</text>
+  <text x="1025" y="582" text-anchor="middle" class="tiny">9600, 8N1</text>
 
   <!-- legend -->
   <g transform="translate(30,770)">
@@ -197,8 +192,8 @@
     <path d="M300 0 H334" class="CT"/><text x="342" y="4">провода ТТ</text>
     <path d="M440 0 H474" class="V33"/><text x="482" y="4">3,3 В</text>
     <path d="M540 0 H574" class="GND"/><text x="582" y="4">земля ESP32</text>
-    <path d="M680 0 H714" class="TXL"/><text x="722" y="4">ESP32 → PZEM</text>
-    <path d="M840 0 H874" class="RXL"/><text x="882" y="4">PZEM → ESP32</text>
+    <path d="M680 0 H714" class="TXL"/><text x="722" y="4">ESP32 TX → PZEM RX</text>
+    <path d="M870 0 H904" class="RXL"/><text x="912" y="4">PZEM TX → ESP32 RX</text>
   </g>
 
   <!-- notes -->
@@ -207,6 +202,6 @@
     <text x="30" y="826">• Нейтраль только сетевая, от того же стабилизатора: нейтрали сети и солнца раздельные.</text>
     <text x="30" y="846">• Провода ТТ не отсоединять от PZEM, пока по кабелю идёт ток. [проверить] разъёмный ли ТТ в комплекте.</text>
     <text x="30" y="866">• Модуль не ответил = на стабилизаторе нет напряжения: измерительная часть PZEM питается от того, что меряет.</text>
-    <text x="30" y="886">• [проверить] сторону TTL от 3,3 В; при ошибках обмена — 5 В и преобразователь уровней на 2N7000.</text>
+    <text x="30" y="886">• Каждый PZEM на своей паре проводов: адрес не нужен (общий 0xF8), подтяжка R9 (1 кОм) остаётся на каждом модуле.</text>
   </g>
 </svg>

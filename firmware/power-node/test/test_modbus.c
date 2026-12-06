@@ -47,6 +47,14 @@ int main(void)
     const uint8_t expected[] = {0x01, 0x04, 0x00, 0x00, 0x00, 0x0A, 0x70, 0x0D};
     CHECK(memcmp(request, expected, sizeof expected) == 0);
 
+    /* The general address: whichever PZEM is alone on the wires answers it. */
+    modbus_request(PZEM_ANY_ADDRESS, MODBUS_READ_INPUT, 0x0000, PZEM_REGISTERS, request);
+    CHECK(request[0] == 0xF8 && request[1] == 0x04);
+    {
+        uint16_t crc = modbus_crc(request, 6);
+        CHECK(request[6] == (uint8_t)crc && request[7] == (uint8_t)(crc >> 8));
+    }
+
     /* 230.4 V, 1.234 A, 284.3 W, 70000 Wh, 50.0 Hz, pf 0.99, no alarm. */
     const uint16_t regs[PZEM_REGISTERS] = {2304, 1234, 0, 2843, 0, 70000 & 0xFFFF, 70000 >> 16, 500, 99, 0};
     uint8_t frame[64];
@@ -65,6 +73,9 @@ int main(void)
     CHECK(fabsf(r.frequency - 50.0f) < 0.01f);
     CHECK(fabsf(r.power_factor - 0.99f) < 0.001f);
     CHECK(!r.alarm);
+
+    /* Asked at the general address 0xF8, a module alone on its wires may answer with its own. */
+    CHECK(modbus_parse_read(frame, len, MODBUS_ANY_ADDRESS, got, PZEM_REGISTERS, &exception) == MODBUS_OK);
 
     /* Another module answered, a byte went bad, the reply was cut. */
     CHECK(modbus_parse_read(frame, len, 0x03, got, PZEM_REGISTERS, &exception) == MODBUS_WRONG_ADDRESS);

@@ -31,9 +31,14 @@ typedef enum {
 
 const char *modbus_status_name(modbus_status_t status);
 
+/* For modbus_parse_read: a reply from any address will do. 0 is the broadcast
+ * address, which never answers, so it cannot be a real sender. */
+#define MODBUS_ANY_ADDRESS 0
+
 /*
  * Checks a reply to "read input registers" and takes count registers out of it.
- * frame: everything received, address first.
+ * frame: everything received, address first; address: the expected sender, or
+ * MODBUS_ANY_ADDRESS.
  */
 modbus_status_t modbus_parse_read(const uint8_t *frame, size_t len, uint8_t address,
                                   uint16_t *registers, size_t count, uint8_t *exception);

@@ -7,20 +7,39 @@ config POWER_LINES
     string "Lines when the node's settings name none"
     default "L1 L2 L3"
     help
-        Names separated by spaces; the PZEM of the first line has Modbus
-        address 1, of the second 2, and so on.
+        Names separated by spaces, up to three. The first line is the PZEM
+        on the first pair of pins below, the second on the second, and so on.
 
 config POWER_UART
-    int "UART of the PZEM bus"
+    int "UART that visits every line in turn"
     default 2
 
-config POWER_PIN_TX
-    int "Transmit pin, to RX of every PZEM"
+# Every PZEM has its own pair of wires. Receive pins may be input-only
+# (34-39): each module pulls its own TX line up (R9, 1 kOhm).
+
+config POWER_LINE1_TX
+    int "Line 1: transmit pin, to RX of its PZEM"
     default 17
 
-config POWER_PIN_RX
-    int "Receive pin, from TX of every PZEM"
+config POWER_LINE1_RX
+    int "Line 1: receive pin, from TX of its PZEM"
     default 16
+
+config POWER_LINE2_TX
+    int "Line 2: transmit pin"
+    default 25
+
+config POWER_LINE2_RX
+    int "Line 2: receive pin"
+    default 34
+
+config POWER_LINE3_TX
+    int "Line 3: transmit pin"
+    default 26
+
+config POWER_LINE3_RX
+    int "Line 3: receive pin"
+    default 35
 
 config POWER_REPLY_TIMEOUT_MS
     int "Milliseconds to wait for a PZEM to start answering"
