@@ -24,7 +24,7 @@ esp_err_t settings_load(settings_t *settings);
 
 /*
  * A role's own setting, from the same memory and the same file in nodes/: for
- * example the power node's "lines". Call after settings_load. Prints nothing,
+ * example the power node's "lines". May be called before settings_load. Prints nothing,
  * so a secret may be read too; ESP_ERR_NVS_NOT_FOUND when the key is absent,
  * value is "" then.
  */

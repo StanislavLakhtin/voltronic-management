@@ -48,6 +48,38 @@ config POWER_REPLY_TIMEOUT_MS
         A PZEM without voltage on its line does not answer at all, so this
         is also part of how soon a lost line is noticed.
 
+config POWER_WINDOW_S
+    int "Seconds of one summary window"
+    default 10
+    help
+        Every window sends one summary per line: minimum, average and maximum
+        voltage, average frequency, current, power. A change of condition
+        cuts the window short and goes out at once.
+
+config POWER_LIMIT_LOW_V
+    int "Default low limit, V"
+    default 100
+    help
+        Below it the line is low: before a stabilizer, the time to move the
+        groups to solar before the stabilizer cuts out (ours near 90 V). A
+        PZEM stops answering under about 80 V: the line reads lost then.
+        Each line's limits can be changed from Home Assistant.
+
+config POWER_LIMIT_RECOVER_V
+    int "Default recover limit, V"
+    default 150
+    help
+        From low, the line is normal again only at this voltage or above.
+        Grids differ a lot: on Zanzibar 200 V comes about once a month, so
+        150 V is what a stabilizer can work from. Set per line from Home
+        Assistant to suit each stabilizer.
+
+config POWER_LIMIT_HIGH_V
+    int "Default high limit, V"
+    default 260
+    help
+        Above it the line is high; normal again 10 V under it.
+
 config POWER_BENCH
     bool "Print every change of the readings (bench)"
     default y

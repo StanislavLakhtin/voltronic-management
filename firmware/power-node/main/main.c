@@ -1,22 +1,22 @@
 /*
  * Power node: one ESP32 reads up to three PZEM-004T V3.0, one PZEM per line
- * (the output of a stabilizer, or a grid input), each on its own pair of
- * wires, all through one UART that visits them in turn (pzem_bus.h). Wiring
- * and the reasons behind it: firmware/power-node/README.md, hardware/power-node.svg.
+ * (a grid input before the stabilizers, or a stabilizer's output), each on its
+ * own pair of wires, all through one UART that visits them in turn
+ * (pzem_bus.h). Wiring and the reasons behind it: firmware/power-node/README.md,
+ * hardware/power-node.svg.
  *
  * The work is a pipeline, one task per stage, so a slow broker never delays
  * the bus and a silent module never delays the sending:
  *
- *   bus task ──samples──► watcher ──► MQTT
+ *   bus task ──samples──► aggregator ──┬─ events (first) ──┐
+ *                                      └─ summaries ───────┴─► pusher ──► MQTT
  *
- * There is one UART, so one task asks the modules in turn, as fast as they
- * answer. This first stage is for the bench: the watcher prints every change
- * of the readings with the time since the previous one, statistics every
- * 30 s, and the moment a module falls silent (no voltage on its line), which
- * gives the two numbers the next stages are built on: how often a PZEM
- * renews its readings and how soon it goes quiet after the voltage is gone.
- *
- *   <prefix>/<node>/<line>/status   online | offline: does the line's PZEM answer
+ * The aggregator judges every sample against the line's limits (line_state.h):
+ * a change of condition (normal, low, high, lost) is an event and leaves at
+ * once, together with the summary of the window cut short by it. Otherwise a
+ * summary leaves every CONFIG_POWER_WINDOW_S. Topics: report.h. The bench
+ * output (every change of readings, statistics every 30 s) stays while
+ * CONFIG_POWER_BENCH is on.
  */
 
 #include <stdbool.h>
@@ -29,24 +29,23 @@
 #include "freertos/queue.h"
 #include "freertos/task.h"
 
-#include "mqtt_link.h"
+#include "lines.h"
 #include "node.h"
 #include "pzem.h"
 #include "pzem_bus.h"
+#include "report.h"
 #include "settings.h"
+#include "window.h"
 
 static const char *TAG = "power";
 
-#define LINES_MAX 3
-#define LINE_NAME_MAX 8
 #define SAMPLES_QUEUE 16
 #define STATS_EVERY_US (30 * 1000000LL)
+#define WINDOW_US ((int64_t)CONFIG_POWER_WINDOW_S * 1000000)
 #define TASK_STACK 4096
 
-typedef struct {
-    char name[LINE_NAME_MAX];   /* "L1": a topic level, a word in the log */
-    int tx_pin, rx_pin;         /* its PZEM's own pair of wires */
-} line_t;
+line_t lines[LINES_MAX];
+size_t line_count;
 
 /* The pairs of pins, in the order of the lines. */
 static const int LINE_PINS[LINES_MAX][2] = {
@@ -54,9 +53,6 @@ static const int LINE_PINS[LINES_MAX][2] = {
     {CONFIG_POWER_LINE2_TX, CONFIG_POWER_LINE2_RX},
     {CONFIG_POWER_LINE3_TX, CONFIG_POWER_LINE3_RX},
 };
-
-static line_t lines[LINES_MAX];
-static size_t line_count;
 
 /* One exchange with one PZEM, as the bus task saw it. */
 typedef struct {
@@ -74,7 +70,8 @@ static QueueHandle_t samples;
 /*
  * The node's lines from its setting "lines", names separated by spaces, for
  * example "L1 L2 L3" or "GRID"; CONFIG_POWER_LINES when it is not set. The first
- * line is the PZEM on the first pair of pins, the second on the second.
+ * line is the PZEM on the first pair of pins, the second on the second. Every
+ * line starts with the default limits; Home Assistant may change them.
  */
 static void load_lines(void)
 {
@@ -89,11 +86,17 @@ static void load_lines(void)
             ESP_LOGE(TAG, "line name \"%s\" skipped: up to %d letters, digits, '-' or '_'", word, LINE_NAME_MAX - 1);
             continue;
         }
-        strlcpy(lines[line_count].name, word, LINE_NAME_MAX);
-        lines[line_count].tx_pin = LINE_PINS[line_count][0];
-        lines[line_count].rx_pin = LINE_PINS[line_count][1];
-        ESP_LOGI(TAG, "line %s: PZEM on TX GPIO%d, RX GPIO%d", lines[line_count].name,
-                 lines[line_count].tx_pin, lines[line_count].rx_pin);
+        line_t *l = &lines[line_count];
+        strlcpy(l->name, word, LINE_NAME_MAX);
+        l->tx_pin = LINE_PINS[line_count][0];
+        l->rx_pin = LINE_PINS[line_count][1];
+        l->limits = (line_limits_t){
+            .low_v = CONFIG_POWER_LIMIT_LOW_V,
+            .recover_v = CONFIG_POWER_LIMIT_RECOVER_V,
+            .high_v = CONFIG_POWER_LIMIT_HIGH_V,
+        };
+        l->condition = LINE_UNKNOWN;
+        ESP_LOGI(TAG, "line %s: PZEM on TX GPIO%d, RX GPIO%d", l->name, l->tx_pin, l->rx_pin);
         line_count++;
     }
 }
@@ -110,14 +113,14 @@ static void bus_task(void *arg)
             s.status = pzem_bus_read(lines[i].tx_pin, lines[i].rx_pin, &s.reading, &s.reply_us);
             s.at_us = esp_timer_get_time();
             if (xQueueSend(samples, &s, 0) != pdTRUE && dropped++ % 100 == 0) {
-                ESP_LOGW(TAG, "the watcher falls behind: %u samples dropped", dropped);
+                ESP_LOGW(TAG, "the aggregator falls behind: %u samples dropped", dropped);
             }
         }
         vTaskDelay(1);   /* a breath for lower tasks when every module answers at once */
     }
 }
 
-/* --------------------------------------------------------------- watcher */
+/* ------------------------------------------------------- bench statistics */
 
 typedef struct {
     bool answering;
@@ -129,16 +132,9 @@ typedef struct {
     unsigned answers, changes, failures;
     int64_t change_min_us, change_max_us, change_sum_us;
     int64_t reply_sum_us;
-} watch_t;
+} bench_t;
 
-static watch_t watch[LINES_MAX];
-
-static void publish_status(size_t i)
-{
-    char subtopic[LINE_NAME_MAX + 8];
-    snprintf(subtopic, sizeof subtopic, "%s/status", lines[i].name);
-    mqtt_link_publish(subtopic, watch[i].answering ? "online" : "offline");
-}
+static bench_t bench[LINES_MAX];
 
 static bool same(const pzem_reading_t *a, const pzem_reading_t *b)
 {
@@ -148,90 +144,132 @@ static bool same(const pzem_reading_t *a, const pzem_reading_t *b)
 
 static void print_stats(size_t i)
 {
-    watch_t *w = &watch[i];
-    if (w->changes > 0) {
+    bench_t *b = &bench[i];
+    if (b->changes > 0) {
         printf("%s   30 s: %u answers, %u failed, %u changes every %lld..%lld ms, %lld on average; reply %lld ms\n",
-               lines[i].name, w->answers, w->failures, w->changes, w->change_min_us / 1000, w->change_max_us / 1000,
-               w->change_sum_us / w->changes / 1000, w->answers ? w->reply_sum_us / w->answers / 1000 : 0);
+               lines[i].name, b->answers, b->failures, b->changes, b->change_min_us / 1000, b->change_max_us / 1000,
+               b->change_sum_us / b->changes / 1000, b->answers ? b->reply_sum_us / b->answers / 1000 : 0);
     } else {
-        printf("%s   30 s: %u answers, %u failed, no change\n", lines[i].name, w->answers, w->failures);
+        printf("%s   30 s: %u answers, %u failed, no change\n", lines[i].name, b->answers, b->failures);
     }
-    w->answers = w->changes = w->failures = 0;
-    w->change_min_us = INT64_MAX;
-    w->change_max_us = w->change_sum_us = w->reply_sum_us = 0;
+    b->answers = b->changes = b->failures = 0;
+    b->change_min_us = INT64_MAX;
+    b->change_max_us = b->change_sum_us = b->reply_sum_us = 0;
 }
 
-static void on_answer(size_t i, const sample_t *s)
+static void bench_answer(size_t i, const sample_t *s)
 {
-    watch_t *w = &watch[i];
+    bench_t *b = &bench[i];
     const pzem_reading_t *r = &s->reading;
-    if (!w->answering) {
-        if (w->known) {
-            printf("%s   back after %lld ms of silence\n", lines[i].name, (s->at_us - w->last_answer_us) / 1000);
-        }
-        w->answering = true;
-        publish_status(i);
+    if (!b->answering && b->known) {
+        printf("%s   back after %lld ms of silence\n", lines[i].name, (s->at_us - b->last_answer_us) / 1000);
     }
-    w->answers++;
-    w->reply_sum_us += s->reply_us;
-    if (!w->known || !same(r, &w->last)) {
-        int64_t since = w->known ? s->at_us - w->last_change_us : 0;
-        if (w->known) {
-            w->changes++;
-            w->change_sum_us += since;
-            w->change_min_us = since < w->change_min_us ? since : w->change_min_us;
-            w->change_max_us = since > w->change_max_us ? since : w->change_max_us;
+    b->answering = true;
+    b->answers++;
+    b->reply_sum_us += s->reply_us;
+    if (!b->known || !same(r, &b->last)) {
+        int64_t since = b->known ? s->at_us - b->last_change_us : 0;
+        if (b->known) {
+            b->changes++;
+            b->change_sum_us += since;
+            b->change_min_us = since < b->change_min_us ? since : b->change_min_us;
+            b->change_max_us = since > b->change_max_us ? since : b->change_max_us;
         }
 #if CONFIG_POWER_BENCH
         printf("%s   %.1f V  %.3f A  %.1f W  %lu Wh  %.1f Hz  pf %.2f%s   +%lld ms, reply %lld ms\n",
                lines[i].name, r->voltage, r->current, r->power, (unsigned long)r->energy_wh, r->frequency,
                r->power_factor, r->alarm ? "  ALARM" : "", since / 1000, s->reply_us / 1000);
 #endif
-        w->last = *r;
-        w->last_change_us = s->at_us;
+        b->last = *r;
+        b->last_change_us = s->at_us;
     }
-    w->last_answer_us = s->at_us;
-    w->known = true;
+    b->last_answer_us = s->at_us;
+    b->known = true;
 }
 
-static void on_failure(size_t i, const sample_t *s)
+static void bench_failure(size_t i, const sample_t *s)
 {
-    watch_t *w = &watch[i];
-    w->failures++;
-    if (s->status != MODBUS_SHORT) {   /* something came, but not a good reply: a bus problem */
+    bench_t *b = &bench[i];
+    b->failures++;
+    if (s->status != MODBUS_SHORT) {   /* something came, but not a good reply: a wiring problem */
         printf("%s   !! %s\n", lines[i].name, modbus_status_name(s->status));
         return;
     }
-    if (w->answering || !w->known) {
-        if (w->known) {
+    if (b->answering || !b->known) {
+        if (b->known) {
             printf("%s   !! silent: last answer %lld ms ago, last change %lld ms ago, last %.1f V\n",
-                   lines[i].name, (s->at_us - w->last_answer_us) / 1000, (s->at_us - w->last_change_us) / 1000,
-                   w->last.voltage);
+                   lines[i].name, (s->at_us - b->last_answer_us) / 1000, (s->at_us - b->last_change_us) / 1000,
+                   b->last.voltage);
         } else {
             printf("%s   !! silent from the start\n", lines[i].name);
         }
-        w->answering = false;
-        w->known = true;
-        publish_status(i);
+        b->answering = false;
+        b->known = true;
     }
 }
 
-static void watch_task(void *arg)
+/* ------------------------------------------------------------ aggregator */
+
+typedef struct {
+    line_state_t state;
+    window_t window;
+} aggregate_t;
+
+static aggregate_t aggregate[LINES_MAX];
+
+/* Sends the window's summary, if it held any answer, and opens the next one. */
+static void close_window(size_t i, int64_t now_us)
 {
-    for (size_t i = 0; i < line_count; i++) {
-        watch[i].change_min_us = INT64_MAX;
+    summary_t s;
+    if (window_take(&aggregate[i].window, now_us, &s)) {
+        report_summary(i, &s);
     }
-    int64_t next_stats_us = esp_timer_get_time() + STATS_EVERY_US;
+}
+
+static void take_sample(const sample_t *s)
+{
+    size_t i = s->line;
+    aggregate_t *a = &aggregate[i];
+    bool answered = s->status == MODBUS_OK;
+    if (answered) {
+        bench_answer(i, s);
+        window_add(&a->window, &s->reading);
+    } else {
+        bench_failure(i, s);
+        if (s->status != MODBUS_SHORT) {
+            return;   /* a garbled reply says nothing about the voltage */
+        }
+    }
+    line_event_t event;
+    if (line_state_update(&a->state, &lines[i].limits, answered, s->reading.voltage, s->at_us, &event)) {
+        lines[i].condition = event.condition;
+        close_window(i, s->at_us);   /* the summary up to the change goes right after the event */
+        report_event(i, &event);
+    }
+}
+
+static void aggregator_task(void *arg)
+{
+    int64_t now = esp_timer_get_time();
+    for (size_t i = 0; i < line_count; i++) {
+        bench[i].change_min_us = INT64_MAX;
+        window_start(&aggregate[i].window, now);
+    }
+    int64_t next_window_us = now + WINDOW_US;
+    int64_t next_stats_us = now + STATS_EVERY_US;
     for (;;) {
         sample_t s;
-        if (xQueueReceive(samples, &s, pdMS_TO_TICKS(1000)) == pdTRUE) {
-            if (s.status == MODBUS_OK) {
-                on_answer(s.line, &s);
-            } else {
-                on_failure(s.line, &s);
+        if (xQueueReceive(samples, &s, pdMS_TO_TICKS(500)) == pdTRUE) {
+            take_sample(&s);
+        }
+        now = esp_timer_get_time();
+        if (now >= next_window_us) {
+            next_window_us += WINDOW_US;
+            for (size_t i = 0; i < line_count; i++) {
+                close_window(i, now);
             }
         }
-        if (esp_timer_get_time() >= next_stats_us) {
+        if (now >= next_stats_us) {
             next_stats_us += STATS_EVERY_US;
             for (size_t i = 0; i < line_count; i++) {
                 print_stats(i);
@@ -242,38 +280,32 @@ static void watch_task(void *arg)
 
 /* ------------------------------------------------------------------ node */
 
-/* After every connection: the retained statuses may have been missed while away. */
-static void on_connect(const char *node_name)
-{
-    for (size_t i = 0; i < line_count; i++) {
-        if (watch[i].known) {
-            publish_status(i);
-        }
-    }
-}
-
 static const node_role_t ROLE = {
     .name = "power-node",
     .model = "Grid monitor",
-    .on_connect = on_connect,
+    .on_connect = report_on_connect,
+    .on_message = report_on_message,
 };
 
 void app_main(void)
 {
     node_begin(&ROLE);
-    node_connect();   /* loads the settings too; without them the bench still works */
-    load_lines();
+    load_lines();   /* before the broker: its first connection announces them */
     if (line_count == 0) {
         ESP_LOGE(TAG, "no lines to watch: set \"lines\" in the node's settings");
+    }
+    node_connect();   /* without settings the bench still works, on USB only */
+    if (line_count == 0) {
         return;
     }
     if (pzem_bus_open(CONFIG_POWER_UART) != ESP_OK) {
         ESP_LOGE(TAG, "the PZEM bus did not open");
         return;
     }
+    report_start();
     samples = xQueueCreate(SAMPLES_QUEUE, sizeof(sample_t));
-    if (samples == NULL || xTaskCreate(watch_task, "watcher", TASK_STACK, NULL, 2, NULL) != pdPASS ||
-        xTaskCreate(bus_task, "pzem bus", TASK_STACK, NULL, 3, NULL) != pdPASS) {
+    if (samples == NULL || xTaskCreate(aggregator_task, "aggregator", TASK_STACK, NULL, 3, NULL) != pdPASS ||
+        xTaskCreate(bus_task, "pzem bus", TASK_STACK, NULL, 4, NULL) != pdPASS) {
         ESP_LOGE(TAG, "no memory for the tasks");
     }
 }

@@ -68,6 +68,7 @@ esp_err_t settings_read(const char *key, char *value, size_t size)
 {
     nvs_handle_t nvs;
     value[0] = '\0';
+    nvs_flash_init();   /* a role may read before node_connect; a second init changes nothing */
     esp_err_t err = nvs_open("node", NVS_READONLY, &nvs);
     if (err != ESP_OK) {
         return err;
