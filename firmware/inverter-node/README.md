@@ -356,9 +356,7 @@ tools/release.sh inverter-node 192.168.6.40
 4. проверяет, что файл скачивается;
 5. спрашивает на сервере пароль MQTT пользователя `homeassistant` и публикует,
    с сохранением на брокере, адрес прошивки в `solar/firmware/inverter-node/url`
-   и её версию в `solar/firmware/inverter-node/version`. Узлы на прошивке до
-   разделения тем по ролям (до `76469a1`) слушают `solar/firmware/url` и
-   `…/version`; скрипт публикует и туда, пока такие узлы остаются.
+   и её версию в `solar/firmware/inverter-node/version`.
 
 В первый раз Home Assistant может не раздавать папку `www`: он замечает её
 только при запуске. Скрипт об этом скажет; тогда на сервере выполните

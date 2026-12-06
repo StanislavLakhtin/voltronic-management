@@ -43,20 +43,9 @@ if ! curl -sf -r 0-0 -o /dev/null "$url"; then
     exit 1
 fi
 
-# Inverter nodes on firmware older than the split by role (up to 76469a1) still
-# follow <prefix>/firmware/…; they get the release there too, and once on it they
-# follow their role's topics. Drop this when no node runs such firmware.
-topics="$prefix/firmware/$role"
-if [ "$role" = inverter-node ]; then
-    topics="$topics $prefix/firmware"
-fi
-
 # The password is asked on the server and goes no further than its mosquitto_pub.
-publish=""
-for t in $topics; do
-    publish="$publish &&
-    mosquitto_pub -h 127.0.0.1 -u homeassistant -P \"\$p\" -r -q 1 -t '$t/url' -m '$url' &&
-    mosquitto_pub -h 127.0.0.1 -u homeassistant -P \"\$p\" -r -q 1 -t '$t/version' -m '$version'"
-done
-ssh -t "$ssh_target" "read -rsp 'MQTT password of user homeassistant: ' p && echo$publish"
+topic="$prefix/firmware/$role"
+ssh -t "$ssh_target" "read -rsp 'MQTT password of user homeassistant: ' p && echo &&
+    mosquitto_pub -h 127.0.0.1 -u homeassistant -P \"\$p\" -r -q 1 -t '$topic/url' -m '$url' &&
+    mosquitto_pub -h 127.0.0.1 -u homeassistant -P \"\$p\" -r -q 1 -t '$topic/version' -m '$version'"
 echo "published $role $version"
