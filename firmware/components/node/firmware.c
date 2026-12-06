@@ -22,7 +22,7 @@ static const char *TAG = "firmware";
 
 static char latest_url[URL_MAX];   /* MQTT task only */
 static char install_topic[128];
-static char url_topic[64];
+static char url_topic[96];
 static volatile bool installing;   /* set by the MQTT task, cleared by the update task when it fails */
 static esp_timer_handle_t trial;
 
@@ -68,14 +68,14 @@ void firmware_start(void)
     }
 }
 
-void firmware_on_connect(void)
+void firmware_on_connect(const char *role)
 {
     if (on_trial()) {
         esp_timer_stop(trial);
         esp_ota_mark_app_valid_cancel_rollback();
         ESP_LOGI(TAG, "broker reached, the update stays");
     }
-    snprintf(url_topic, sizeof url_topic, "%s/firmware/url", CONFIG_NODE_MQTT_TOPIC_PREFIX);
+    snprintf(url_topic, sizeof url_topic, "%s/firmware/%s/url", CONFIG_NODE_MQTT_TOPIC_PREFIX, role);
     snprintf(install_topic, sizeof install_topic, "%s/firmware/install", mqtt_link_base());
     mqtt_link_subscribe(url_topic);
     mqtt_link_subscribe(install_topic);

@@ -1,28 +1,19 @@
 #include "ha_discovery.h"
 
-#include <stdarg.h>
-#include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
 
-#include "esp_app_desc.h"
-#include "esp_log.h"
+#include "discovery.h"
 #include "mqtt_link.h"
 
-static const char *TAG = "discovery";
-
-#define DISCOVERY_PREFIX "homeassistant"
-
 /*
- * What Home Assistant says about the hardware. The node and the inverters it
- * watches carry the plant's brand: the owner sees his own inverters by name.
- * The model is one for every port, since every inverter of this plant is a
- * GD11048MHB; a node on other inverters needs it changed and a rebuild. The
+ * What Home Assistant says about the hardware. The inverters carry the plant's
+ * brand (CONFIG_NODE_BRAND), like the node: the owner sees his own inverters by
+ * name. The model is one for every port, since every inverter of this plant is
+ * a GD11048MHB; a node on other inverters needs it changed and a rebuild. The
  * inverter's own QMN answer does not help: it reports the maker's base model.
  */
-#define BRAND "Solar Leader"
 #define INVERTER_MODEL "GD11048MHB"
-#define PAYLOAD_MAX 8192
 
 /*
  * QPIGS reply fields, counted from 0 after splitting on spaces. Example from
@@ -65,153 +56,62 @@ static const qpigs_sensor_t QPIGS_SENSORS[] = {
     "'F': 'Fault', 'D': 'Shutdown', 'C': 'Charge', 'Y': 'Bypass', 'E': 'Eco', "    \
     "'H': 'Power saving'}.get(value, value) }}"
 
-/* Text that grows by printf and remembers if it ever ran out of room. */
-typedef struct {
-    char buf[PAYLOAD_MAX];
-    size_t len;
-} payload_t;
-
-static void add(payload_t *p, const char *format, ...)
-{
-    if (p->len >= sizeof p->buf) {
-        return;
-    }
-    va_list args;
-    va_start(args, format);
-    int n = vsnprintf(p->buf + p->len, sizeof p->buf - p->len, format, args);
-    va_end(args);
-    p->len = n < 0 ? sizeof p->buf : p->len + (size_t)n;
-}
-
-static void publish(const char *node_name, const char *object, const payload_t *p)
-{
-    if (p->len >= sizeof p->buf) {
-        ESP_LOGE(TAG, "%s: description longer than %d bytes, not sent", object, PAYLOAD_MAX);
-        return;
-    }
-    char topic[128];
-    snprintf(topic, sizeof topic, DISCOVERY_PREFIX "/device/%s/%s/config", node_name, object);
-    mqtt_link_publish_config(topic, p->buf);
-}
-
 /*
  * Problem (on/off, for automations) and Warnings (their names, for people),
  * both read from the list the node decodes, <base>/<port>/warnings. Problem also
  * carries the list as an attribute, so its own card says what the problem is.
  * A state longer than 255 characters is refused, so the text is cut.
  */
-static void add_warnings(payload_t *p, const char *node_name, const char *base, char channel)
+static void add_warnings(discovery_payload_t *p, const char *node_name, const char *base, char channel)
 {
-    add(p, "\"problem\":{\"platform\":\"binary_sensor\",\"unique_id\":\"%s_%c_problem\",\"name\":\"Problem\","
+    discovery_add(p, "\"problem\":{\"platform\":\"binary_sensor\",\"unique_id\":\"%s_%c_problem\",\"name\":\"Problem\","
            "\"device_class\":\"problem\",\"state_topic\":\"%s/%c/warnings\","
            "\"value_template\":\"{{ 'ON' if value_json.warnings else 'OFF' }}\","
            "\"json_attributes_topic\":\"%s/%c/warnings\"},",
         node_name, channel, base, channel, base, channel);
-    add(p, "\"warnings\":{\"platform\":\"sensor\",\"unique_id\":\"%s_%c_warnings\",\"name\":\"Warnings\","
+    discovery_add(p, "\"warnings\":{\"platform\":\"sensor\",\"unique_id\":\"%s_%c_warnings\",\"name\":\"Warnings\","
            "\"state_topic\":\"%s/%c/warnings\","
            "\"value_template\":\"{{ (value_json.warnings | join(', ') or 'No warnings')[:255] }}\"},",
         node_name, channel, base, channel);
 }
 
-/*
- * The node's own link, all read from one JSON message on <base>/wifi. The key
- * names the entity and the JSON field at once.
- */
-typedef struct {
-    const char *key;
-    const char *name;
-    const char *unit;           /* NULL: text or a plain count */
-    const char *device_class;   /* NULL: none */
-    const char *state_class;    /* NULL: not kept as statistics */
-} wifi_sensor_t;
-
-static const wifi_sensor_t WIFI_SENSORS[] = {
-    {"rssi",        "Wi-Fi signal",       "dBm", "signal_strength", "measurement"},
-    {"loss",        "Packet loss",        "%",   NULL,              "measurement"},
-    {"reply_ms",    "Gateway reply time", "ms",  "duration",        "measurement"},
-    {"disconnects", "Wi-Fi disconnects",  NULL,  NULL,              "total_increasing"},
-    {"ssid",        "Wi-Fi network",      NULL,  NULL,              NULL},
-    {"bssid",       "Access point",       NULL,  NULL,              NULL},
-    {"channel",     "Wi-Fi channel",      NULL,  NULL,              NULL},
-    {"ip",          "IP address",         NULL,  NULL,              NULL},
-    {"mac",         "MAC address",        NULL,  NULL,              NULL},
-};
-
-/* The node itself: carries the inverters and reports its own link. */
-static void announce_node(payload_t *p, const char *node_name, const char *base)
-{
-    p->len = 0;
-    add(p, "{\"device\":{\"identifiers\":[\"%s\"],\"name\":\"%s\",\"manufacturer\":\"" BRAND "\","
-           "\"model\":\"Inverter monitor\",\"sw_version\":\"%s\"},",
-        node_name, node_name, esp_app_get_description()->version);
-    add(p, "\"origin\":{\"name\":\"voltronic-node\"},");
-    add(p, "\"state_topic\":\"%s/wifi\",", base);
-    add(p, "\"availability\":[{\"topic\":\"%s/status\"}],", base);
-    add(p, "\"components\":{");
-    for (size_t i = 0; i < COUNT(WIFI_SENSORS); i++) {
-        const wifi_sensor_t *s = &WIFI_SENSORS[i];
-        add(p, "%s\"%s\":{\"platform\":\"sensor\",\"unique_id\":\"%s_%s\",\"name\":\"%s\","
-               "\"value_template\":\"{{ value_json.%s }}\",\"entity_category\":\"diagnostic\"",
-            i == 0 ? "" : ",", s->key, node_name, s->key, s->name, s->key);
-        if (s->unit != NULL) {
-            add(p, ",\"unit_of_measurement\":\"%s\"", s->unit);
-        }
-        if (s->device_class != NULL) {
-            add(p, ",\"device_class\":\"%s\"", s->device_class);
-        }
-        if (s->state_class != NULL) {
-            add(p, ",\"state_class\":\"%s\"", s->state_class);
-        }
-        add(p, "}");
-    }
-    /* Firmware: the node reports its version, the server the newest one, see firmware.h. */
-    add(p, ",\"firmware\":{\"platform\":\"update\",\"unique_id\":\"%s_firmware\",\"name\":\"Firmware\","
-           "\"device_class\":\"firmware\",\"state_topic\":\"%s/firmware\","
-           "\"latest_version_topic\":\"" CONFIG_NODE_MQTT_TOPIC_PREFIX "/firmware/version\","
-           "\"command_topic\":\"%s/firmware/install\",\"payload_install\":\"install\"}",
-        node_name, base, base);
-    add(p, "}}");
-    publish(node_name, "node", p);
-}
-
 /* One inverter: every sensor reads QPIGS by default; warnings read the node's list, the mode reads QMOD. */
-static void announce_inverter(payload_t *p, const char *node_name, const char *base, char channel)
+static void announce_inverter(discovery_payload_t *p, const char *node_name, const char *base, char channel)
 {
     p->len = 0;
-    add(p, "{\"device\":{\"identifiers\":[\"%s_%c\"],\"name\":\"%s %c\",\"manufacturer\":\"" BRAND "\","
+    discovery_add(p, "{\"device\":{\"identifiers\":[\"%s_%c\"],\"name\":\"%s %c\",\"manufacturer\":\"" CONFIG_NODE_BRAND "\","
            "\"model\":\"" INVERTER_MODEL "\",\"via_device\":\"%s\"},",
         node_name, channel, node_name, channel, node_name);
-    add(p, "\"origin\":{\"name\":\"voltronic-node\"},");
-    add(p, "\"state_topic\":\"%s/%c/QPIGS\",", base, channel);
-    add(p, "\"availability_mode\":\"all\",\"availability\":[{\"topic\":\"%s/status\"},{\"topic\":\"%s/%c/status\"}],",
+    discovery_add(p, "\"origin\":{\"name\":\"voltronic-node\"},");
+    discovery_add(p, "\"state_topic\":\"%s/%c/QPIGS\",", base, channel);
+    discovery_add(p, "\"availability_mode\":\"all\",\"availability\":[{\"topic\":\"%s/status\"},{\"topic\":\"%s/%c/status\"}],",
         base, base, channel);
-    add(p, "\"components\":{");
+    discovery_add(p, "\"components\":{");
     for (size_t i = 0; i < COUNT(QPIGS_SENSORS); i++) {
         const qpigs_sensor_t *s = &QPIGS_SENSORS[i];
-        add(p, "\"%s\":{\"platform\":\"sensor\",\"unique_id\":\"%s_%c_%s\",\"name\":\"%s\","
+        discovery_add(p, "\"%s\":{\"platform\":\"sensor\",\"unique_id\":\"%s_%c_%s\",\"name\":\"%s\","
                "\"value_template\":\"{{ value.split()[%u] | float }}\",\"unit_of_measurement\":\"%s\","
                "\"state_class\":\"measurement\",\"suggested_display_precision\":%u",
             s->key, node_name, channel, s->key, s->name, s->field, s->unit, s->precision);
         if (s->device_class != NULL) {
-            add(p, ",\"device_class\":\"%s\"", s->device_class);
+            discovery_add(p, ",\"device_class\":\"%s\"", s->device_class);
         }
-        add(p, "},");
+        discovery_add(p, "},");
     }
     add_warnings(p, node_name, base, channel);
-    add(p, "\"mode\":{\"platform\":\"sensor\",\"unique_id\":\"%s_%c_mode\",\"name\":\"Mode\","
+    discovery_add(p, "\"mode\":{\"platform\":\"sensor\",\"unique_id\":\"%s_%c_mode\",\"name\":\"Mode\","
            "\"state_topic\":\"%s/%c/QMOD\",\"value_template\":\"" MODE_TEMPLATE "\"}}}",
         node_name, channel, base, channel);
 
     char object[2] = {channel, '\0'};
-    publish(node_name, object, p);
+    discovery_publish(node_name, object, p);
 }
 
 void ha_discovery_announce(const char *node_name, const char *ports)
 {
-    static payload_t payload;   /* runs only in the MQTT client task, one at a time */
+    static discovery_payload_t payload;   /* runs only in the MQTT client task, one at a time */
     const char *base = mqtt_link_base();
 
-    announce_node(&payload, node_name, base);
     for (const char *port = ports; *port != '\0'; port++) {
         announce_inverter(&payload, node_name, base, *port);
     }

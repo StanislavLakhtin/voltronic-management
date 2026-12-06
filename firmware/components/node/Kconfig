@@ -1,0 +1,18 @@
+menu "Node"
+
+# The node's name, Wi-Fi and MQTT address and passwords are not here: they
+# live in each node's own memory, written by tools/provision.sh.
+
+config NODE_MQTT_TOPIC_PREFIX
+    string "MQTT topic prefix"
+    default "solar"
+
+config NODE_BRAND
+    string "Brand Home Assistant shows for the plant's devices"
+    default "Solar Leader"
+
+config NODE_REPORT_PERIOD_S
+    int "Seconds between reports of the node's own link"
+    default 10
+
+endmenu

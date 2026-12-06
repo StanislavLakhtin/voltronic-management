@@ -1,8 +1,9 @@
 #pragma once
 
 /*
- * Home Assistant MQTT discovery: describes the node and every inverter channel
- * as devices with their sensors, so they appear in Home Assistant without any
+ * Home Assistant MQTT discovery: describes every inverter channel as a device
+ * with its sensors, carried by the node (the node itself is described by
+ * node.h), so they appear in Home Assistant without any
  * configuration on the server. The sensors read the raw replies the node
  * already publishes; the knowledge of which QPIGS field means what lives here.
  *

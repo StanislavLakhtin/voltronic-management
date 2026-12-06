@@ -188,13 +188,13 @@ mosquitto_sub -h 127.0.0.1 -u homeassistant -P 'пароль' -t 'solar/+/log'
 
 ```bash
 . ~/esp/esp-idf/export.sh
-tools/release.sh 192.168.6.40
+tools/release.sh inverter-node 192.168.6.40
 ```
 
 Скрипт собирает прошивку из последнего коммита (при незакоммиченных изменениях
 он откажется: версия — это коммит), проверяет, что в ней нет ни одного пароля из
 `nodes/*.csv`, кладёт её в `/opt/homeassistant/config/www/firmware/` и публикует
-её адрес и версию в `solar/firmware/url` и `solar/firmware/version`. Home
+её адрес и версию в `solar/firmware/<роль>/url` и `…/version`. Home
 Assistant раздаёт папку `www` только если она была при его запуске: в первый раз
 скрипт попросит перезапустить его командой `sudo docker restart homeassistant`.
 

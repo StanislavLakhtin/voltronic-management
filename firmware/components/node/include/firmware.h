@@ -5,9 +5,9 @@
 /*
  * Firmware updates over the network, driven from Home Assistant.
  *
- * The server publishes, retained, the newest firmware as two messages:
- *   <prefix>/firmware/version   its version, shown by Home Assistant
- *   <prefix>/firmware/url       where to download it (tools/release.sh does both)
+ * The server publishes, retained, the newest firmware of each role as two messages:
+ *   <prefix>/firmware/<role>/version   its version, shown by Home Assistant
+ *   <prefix>/firmware/<role>/url       where to download it (tools/release.sh does both)
  * The node reports its own version in <prefix>/<node>/firmware and installs
  * the newest one when Home Assistant sends "install" to
  * <prefix>/<node>/firmware/install.
@@ -20,8 +20,8 @@
 /* Call at start: begins the trial if this is the first run of an update. */
 void firmware_start(void);
 
-/* Call on every connection to the broker. */
-void firmware_on_connect(void);
+/* Call on every connection to the broker; role names the firmware topics to follow. */
+void firmware_on_connect(const char *role);
 
 /* Call for every message the node receives; false if it was not about firmware. */
 bool firmware_on_message(const char *topic, const char *payload);

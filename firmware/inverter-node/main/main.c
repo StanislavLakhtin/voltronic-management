@@ -16,32 +16,27 @@
  *   <prefix>/<node>/firmware      installed version and update progress, see firmware.h
  *   homeassistant/device/<node>/… sensor descriptions for Home Assistant, see ha_discovery.c
  *
- * The node's name, network and passwords live in its own memory, written once
- * by tools/provision.sh; what is the same for every node is in idf.py menuconfig,
- * "Voltronic node". Wiring: WIRING.md.
+ * Settings, the network, the log, updates and the node's own link come from the
+ * shared component firmware/components/node (node.h); this file adds only the
+ * inverters. What is the same for every inverter node is in idf.py menuconfig,
+ * "Inverter node". Wiring: hardware/inverter-node.md.
  */
 
-#include <inttypes.h>
 #include <stdbool.h>
 #include <stdio.h>
 #include <string.h>
 
 #include "esp_check.h"
 #include "esp_log.h"
-#include "esp_mac.h"
-#include "esp_netif_ip_addr.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 
-#include "firmware.h"
 #include "ha_discovery.h"
 #include "mqtt_link.h"
+#include "node.h"
 #include "pi30.h"
 #include "port.h"
-#include "remote_console.h"
 #include "sc16is752.h"
-#include "settings.h"
-#include "wifi.h"
 
 static const char *TAG = "node";
 
@@ -152,47 +147,6 @@ static bool ask_port(const port_t *port, const char *const *commands, size_t cou
     return answered;
 }
 
-/* Copies text into a JSON string body, putting '?' for what would need escaping. */
-static void json_safe(char *out, size_t size, const char *in)
-{
-    size_t i = 0;
-    for (; in[i] != '\0' && i + 1 < size; i++) {
-        bool plain = (unsigned char)in[i] >= 0x20 && in[i] != '"' && in[i] != '\\';
-        out[i] = plain ? in[i] : '?';
-    }
-    out[i] = '\0';
-}
-
-/* The node's own link, one JSON message per period; null where nothing was measured. */
-static void publish_wifi(void)
-{
-    wifi_report_t r;
-    if (!wifi_report(&r)) {
-        printf("wifi     !! not connected\n");
-        return;
-    }
-    char loss[8] = "null";
-    char reply_ms[12] = "null";
-    if (r.pings > 0) {
-        snprintf(loss, sizeof loss, "%" PRIu32, 100 * (r.pings - r.replies) / r.pings);
-    }
-    if (r.replies > 0) {
-        snprintf(reply_ms, sizeof reply_ms, "%" PRIu32, r.reply_ms_sum / r.replies);
-    }
-    char ssid[sizeof r.ssid];
-    json_safe(ssid, sizeof ssid, r.ssid);
-
-    char text[320];
-    snprintf(text, sizeof text,
-             "{\"rssi\":%d,\"loss\":%s,\"reply_ms\":%s,\"disconnects\":%" PRIu32 ","
-             "\"ssid\":\"%s\",\"bssid\":\"" MACSTR "\",\"channel\":%u,"
-             "\"ip\":\"" IPSTR "\",\"mac\":\"" MACSTR "\"}",
-             r.rssi, loss, reply_ms, r.disconnects, ssid, MAC2STR(r.bssid), r.channel,
-             IP2STR(&r.ip), MAC2STR(r.mac));
-    printf("wifi     -> %s\n", text);
-    mqtt_link_publish("wifi", text);
-}
-
 /* A wrong crystal setting is the likeliest reason for silence, so check the clock first. */
 static void report_baud(const sc16is752_t *chip, uint8_t channel)
 {
@@ -215,18 +169,16 @@ static port_t ports[PORTS];
 static size_t port_count;            /* the ports that opened */
 static char port_names[PORTS + 1];   /* "ABC": what Home Assistant gets told about */
 
-static settings_t settings;
-
-static void on_connect(void)
+static void on_connect(const char *node_name)
 {
-    firmware_on_connect();
-    ha_discovery_announce(settings.name, port_names);
+    ha_discovery_announce(node_name, port_names);
 }
 
-static void on_message(const char *topic, const char *payload)
-{
-    firmware_on_message(topic, payload);
-}
+static const node_role_t ROLE = {
+    .name = "inverter-node",
+    .model = "Inverter monitor",
+    .on_connect = on_connect,
+};
 
 /*
  * Sleeps until one period after the last wake. A cycle that ran longer than the
@@ -286,8 +238,7 @@ static esp_err_t open_sc16(sc16is752_t *chip)
 
 void app_main(void)
 {
-    remote_console_start();
-    firmware_start();
+    node_begin(&ROLE);
 
     static sc16is752_t chip;   /* the ports keep a pointer to it */
     if (open_sc16(&chip) != ESP_OK) {
@@ -304,9 +255,7 @@ void app_main(void)
     }
 
     /* A broken port does not stop the network: the node stays reachable for its log and an update. */
-    if (settings_load(&settings) == ESP_OK && wifi_start(&settings) == ESP_OK) {
-        mqtt_link_start(&settings, on_connect, on_message);
-    }
+    node_connect();
 
     for (size_t i = 0; i < port_count; i++) {
         char name[] = "poll ?";
@@ -314,13 +263,5 @@ void app_main(void)
         if (xTaskCreate(poll_port, name, POLL_STACK, &ports[i], POLL_PRIORITY, NULL) != pdPASS) {
             ESP_LOGE(TAG, "port %c is not polled: no memory for its task", ports[i].name);
         }
-    }
-
-    /* What is left for this task: the node's own link, on the same period,
-     * first reported one period after start, when Wi-Fi has had time to join. */
-    TickType_t wake = xTaskGetTickCount();
-    for (;;) {
-        wait_period(&wake);
-        publish_wifi();
     }
 }

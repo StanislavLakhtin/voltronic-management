@@ -1,15 +1,7 @@
-menu "Voltronic node"
+menu "Inverter node"
 
-# The node's name, Wi-Fi and MQTT address and passwords are not here: they
-# live in each node's own memory, written by tools/provision.sh.
-
-menu "MQTT"
-
-config NODE_MQTT_TOPIC_PREFIX
-    string "Topic prefix"
-    default "solar"
-
-endmenu
+# What every node has (MQTT prefix, brand, link report) is in the "Node" menu
+# of firmware/components/node.
 
 menu "Inverter bus"
 

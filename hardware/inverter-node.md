@@ -130,8 +130,8 @@ RJ45 A, B, C контакт 5 ── TPS54560 VIN− ── общая земл�
 | P0, P2, P15 | влияют на запуск, лучше не занимать |
 | P25, P34 | свободны: запасной UART1 для датчика сети PZEM-004T |
 
-Выводы порта C можно поменять в `idf.py menuconfig` → **Voltronic node →
-Inverter bus**.
+Выводы порта C можно поменять в `idf.py -C firmware/inverter-node menuconfig` →
+**Inverter node → Inverter bus**.
 
 ## 5. Проверка перед первым включением у инвертора
 
