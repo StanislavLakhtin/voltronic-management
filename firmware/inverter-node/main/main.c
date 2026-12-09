@@ -52,8 +52,14 @@ static const char *TAG = "node";
                                        the heap's 280 for three ports */
 #define POLL_PRIORITY 1             /* as app_main: the ports mostly wait for the inverters */
 
-/* Identity and settings: at start and then rarely. */
-static const char *const SETTINGS[] = {"QPI", "QMN", "QID", "QVFW", "QPIRI", "QFLAG", "QOPM"};
+/*
+ * Identity and settings: at start and then rarely. QPIGS2 (second PV input of
+ * the dual-MPPT MAX II models: current, voltage, power) is asked here to find
+ * out which of our inverters answer it: the first poll got silence, but maybe
+ * from inverters with one PV input. Silence costs one timeout an hour here,
+ * not one every cycle.
+ */
+static const char *const SETTINGS[] = {"QPI", "QMN", "QID", "QVFW", "QPIRI", "QFLAG", "QOPM", "QPIGS2"};
 /* Live state: every cycle. */
 static const char *const LIVE[] = {"QMOD", "QPIWS", "QPIGS", "Q1"};
 
