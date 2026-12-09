@@ -63,8 +63,11 @@ views:
             icon: mdi:bell-alert
           - type: markdown
             content: |-
-              {%- for issue in state_attr('sensor.plant_status', 'issues') or [] %}
-              <ha-alert alert-type="{{ 'error' if issue.level == 'Alarm' else 'warning' }}" title="{{ issue.group }}">{{ issue.text }}</ha-alert>
+              {%- for g in (state_attr('sensor.plant_status', 'issues') or []) | groupby('group') %}
+              {%- set alarm = g.list | selectattr('level', 'eq', 'Alarm') | list | count > 0 %}
+              <ha-alert alert-type="{{ 'error' if alarm else 'warning' }}" title="{{ g.grouper }}">
+              {%- for issue in g.list %}{{ '<b>' if issue.level == 'Alarm' }}{{ issue.text }}{{ '</b>' if issue.level == 'Alarm' }}{{ '<br>' if not loop.last }}{% endfor -%}
+              </ha-alert>
               {%- endfor %}
             grid_options:
               columns: 12
@@ -136,15 +139,21 @@ views:
             color: blue
           - type: markdown
             content: |-
-              | | Mode | Solar | Output | Load | Heat sink |
-              |:--|:--|--:|--:|--:|--:|
-              {%- macro v(id, unit) -%}
-              {{ (states(id) | float | round(0) | int ~ ' ' ~ unit) if has_value(id) else '—' }}
+              {%- from 'solar.jinja' import pv_level %}
+              {%- set colour = {'Alarm': '#c62828', 'Warning': '#e65100'} %}
+              {%- macro n(id) -%}
+              {{ (states(id) | float | round(0) | int) if has_value(id) else '—' }}
               {%- endmacro %}
+              | | Mode | PV | Solar | Out | Load | Heat |
+              |:--|:--|--:|--:|--:|--:|--:|
               {%- for p in ['a', 'b', 'c'] %}
               {%- set e = 'sensor.inverter_node_1_' ~ p %}
-              | **{{ p | upper }}** | {{ states(e ~ '_mode') }} | {{ v(e ~ '_solar_power', 'W') }} | {{ v(e ~ '_output_power', 'W') }} | {{ v(e ~ '_output_load', '%') }} | {{ v(e ~ '_heat_sink_temperature', '°C') }} |
+              {%- set level = pv_level(e ~ '_solar_voltage') %}
+              {%- set pv = n(e ~ '_solar_voltage') %}
+              | **{{ p | upper }}** | {{ states(e ~ '_mode') }} | {{ ('<font color="' ~ colour[level] ~ '"><b>' ~ pv ~ '</b></font>') if level else pv }} | {{ n(e ~ '_solar_power') }} | {{ n(e ~ '_output_power') }} | {{ n(e ~ '_output_load') }} | {{ n(e ~ '_heat_sink_temperature') }} |
               {%- endfor %}
+
+              <sub>PV in V, solar and output in W, load in %, heat sink in °C</sub>
             grid_options:
               columns: 12
       - type: grid
@@ -215,15 +224,21 @@ views:
             color: blue
           - type: markdown
             content: |-
-              | | Mode | Solar | Output | Load | Heat sink |
-              |:--|:--|--:|--:|--:|--:|
-              {%- macro v(id, unit) -%}
-              {{ (states(id) | float | round(0) | int ~ ' ' ~ unit) if has_value(id) else '—' }}
+              {%- from 'solar.jinja' import pv_level %}
+              {%- set colour = {'Alarm': '#c62828', 'Warning': '#e65100'} %}
+              {%- macro n(id) -%}
+              {{ (states(id) | float | round(0) | int) if has_value(id) else '—' }}
               {%- endmacro %}
+              | | Mode | PV | Solar | Out | Load | Heat |
+              |:--|:--|--:|--:|--:|--:|--:|
               {%- for p in ['a', 'b', 'c'] %}
               {%- set e = 'sensor.inverter_node_2_' ~ p %}
-              | **{{ p | upper }}** | {{ states(e ~ '_mode') }} | {{ v(e ~ '_solar_power', 'W') }} | {{ v(e ~ '_output_power', 'W') }} | {{ v(e ~ '_output_load', '%') }} | {{ v(e ~ '_heat_sink_temperature', '°C') }} |
+              {%- set level = pv_level(e ~ '_solar_voltage') %}
+              {%- set pv = n(e ~ '_solar_voltage') %}
+              | **{{ p | upper }}** | {{ states(e ~ '_mode') }} | {{ ('<font color="' ~ colour[level] ~ '"><b>' ~ pv ~ '</b></font>') if level else pv }} | {{ n(e ~ '_solar_power') }} | {{ n(e ~ '_output_power') }} | {{ n(e ~ '_output_load') }} | {{ n(e ~ '_heat_sink_temperature') }} |
               {%- endfor %}
+
+              <sub>PV in V, solar and output in W, load in %, heat sink in °C</sub>
             grid_options:
               columns: 12
       - type: grid
@@ -294,15 +309,21 @@ views:
             color: blue
           - type: markdown
             content: |-
-              | | Mode | Solar | Output | Load | Heat sink |
-              |:--|:--|--:|--:|--:|--:|
-              {%- macro v(id, unit) -%}
-              {{ (states(id) | float | round(0) | int ~ ' ' ~ unit) if has_value(id) else '—' }}
+              {%- from 'solar.jinja' import pv_level %}
+              {%- set colour = {'Alarm': '#c62828', 'Warning': '#e65100'} %}
+              {%- macro n(id) -%}
+              {{ (states(id) | float | round(0) | int) if has_value(id) else '—' }}
               {%- endmacro %}
+              | | Mode | PV | Solar | Out | Load | Heat |
+              |:--|:--|--:|--:|--:|--:|--:|
               {%- for p in ['a', 'b', 'c'] %}
               {%- set e = 'sensor.inverter_node_3_' ~ p %}
-              | **{{ p | upper }}** | {{ states(e ~ '_mode') }} | {{ v(e ~ '_solar_power', 'W') }} | {{ v(e ~ '_output_power', 'W') }} | {{ v(e ~ '_output_load', '%') }} | {{ v(e ~ '_heat_sink_temperature', '°C') }} |
+              {%- set level = pv_level(e ~ '_solar_voltage') %}
+              {%- set pv = n(e ~ '_solar_voltage') %}
+              | **{{ p | upper }}** | {{ states(e ~ '_mode') }} | {{ ('<font color="' ~ colour[level] ~ '"><b>' ~ pv ~ '</b></font>') if level else pv }} | {{ n(e ~ '_solar_power') }} | {{ n(e ~ '_output_power') }} | {{ n(e ~ '_output_load') }} | {{ n(e ~ '_heat_sink_temperature') }} |
               {%- endfor %}
+
+              <sub>PV in V, solar and output in W, load in %, heat sink in °C</sub>
             grid_options:
               columns: 12
   - title: History
@@ -324,6 +345,18 @@ views:
                 name: Charge
               - entity: sensor.group_1_battery_voltage
                 name: Voltage
+            grid_options:
+              columns: 12
+          - type: history-graph
+            title: "PV voltage"
+            hours_to_show: 24
+            entities:
+              - entity: sensor.inverter_node_1_a_solar_voltage
+                name: A
+              - entity: sensor.inverter_node_1_b_solar_voltage
+                name: B
+              - entity: sensor.inverter_node_1_c_solar_voltage
+                name: C
             grid_options:
               columns: 12
           - type: history-graph
@@ -354,6 +387,18 @@ views:
             grid_options:
               columns: 12
           - type: history-graph
+            title: "PV voltage"
+            hours_to_show: 24
+            entities:
+              - entity: sensor.inverter_node_2_a_solar_voltage
+                name: A
+              - entity: sensor.inverter_node_2_b_solar_voltage
+                name: B
+              - entity: sensor.inverter_node_2_c_solar_voltage
+                name: C
+            grid_options:
+              columns: 12
+          - type: history-graph
             title: Power
             hours_to_show: 24
             entities:
@@ -378,6 +423,18 @@ views:
                 name: Charge
               - entity: sensor.group_3_battery_voltage
                 name: Voltage
+            grid_options:
+              columns: 12
+          - type: history-graph
+            title: "PV voltage"
+            hours_to_show: 24
+            entities:
+              - entity: sensor.inverter_node_3_a_solar_voltage
+                name: A
+              - entity: sensor.inverter_node_3_b_solar_voltage
+                name: B
+              - entity: sensor.inverter_node_3_c_solar_voltage
+                name: C
             grid_options:
               columns: 12
           - type: history-graph

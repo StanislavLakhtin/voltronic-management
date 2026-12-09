@@ -169,20 +169,33 @@ def tile(entity, name, color, **extra):
     return {"type": "tile", "entity": entity, "name": name, "color": color, **extra}
 
 
+# Numbers only, units in a line under the table: three groups side by side leave each table
+# little room, and "294 V" broke over two lines. An off value is coloured
+# (amber off target, red out of limits) instead of carrying a sign.
 INVERTER_TABLE = """\
-| | Mode | Solar | Output | Load | Heat sink |
-|:--|:--|--:|--:|--:|--:|
-{%- macro v(id, unit) -%}
-{{ (states(id) | float | round(0) | int ~ ' ' ~ unit) if has_value(id) else '—' }}
+{%- from 'solar.jinja' import pv_level %}
+{%- set colour = {'Alarm': '#c62828', 'Warning': '#e65100'} %}
+{%- macro n(id) -%}
+{{ (states(id) | float | round(0) | int) if has_value(id) else '—' }}
 {%- endmacro %}
+| | Mode | PV | Solar | Out | Load | Heat |
+|:--|:--|--:|--:|--:|--:|--:|
 {%- for p in ['a', 'b', 'c'] %}
 {%- set e = 'sensor.NODE_' ~ p %}
-| **{{ p | upper }}** | {{ states(e ~ '_mode') }} | {{ v(e ~ '_solar_power', 'W') }} | {{ v(e ~ '_output_power', 'W') }} | {{ v(e ~ '_output_load', '%') }} | {{ v(e ~ '_heat_sink_temperature', '°C') }} |
-{%- endfor %}"""
+{%- set level = pv_level(e ~ '_solar_voltage') %}
+{%- set pv = n(e ~ '_solar_voltage') %}
+| **{{ p | upper }}** | {{ states(e ~ '_mode') }} | {{ ('<font color="' ~ colour[level] ~ '"><b>' ~ pv ~ '</b></font>') if level else pv }} | {{ n(e ~ '_solar_power') }} | {{ n(e ~ '_output_power') }} | {{ n(e ~ '_output_load') }} | {{ n(e ~ '_heat_sink_temperature') }} |
+{%- endfor %}
 
+<sub>PV in V, solar and output in W, load in %, heat sink in °C</sub>"""
+
+# One box per group, one line per complaint, alarms in bold: compact even when many inverters complain.
 ALERTS = """\
-{%- for issue in state_attr('sensor.plant_status', 'issues') or [] %}
-<ha-alert alert-type="{{ 'error' if issue.level == 'Alarm' else 'warning' }}" title="{{ issue.group }}">{{ issue.text }}</ha-alert>
+{%- for g in (state_attr('sensor.plant_status', 'issues') or []) | groupby('group') %}
+{%- set alarm = g.list | selectattr('level', 'eq', 'Alarm') | list | count > 0 %}
+<ha-alert alert-type="{{ 'error' if alarm else 'warning' }}" title="{{ g.grouper }}">
+{%- for issue in g.list %}{{ '<b>' if issue.level == 'Alarm' }}{{ issue.text }}{{ '</b>' if issue.level == 'Alarm' }}{{ '<br>' if not loop.last }}{% endfor -%}
+</ha-alert>
 {%- endfor %}"""
 
 
@@ -216,6 +229,9 @@ def history_section(g):
             {"type": "history-graph", "title": "Battery", "hours_to_show": 24,
              "entities": [{"entity": g.own("battery charge"), "name": "Charge"},
                           {"entity": g.own("battery voltage"), "name": "Voltage"}],
+             "grid_options": {"columns": 12}},
+            {"type": "history-graph", "title": "PV voltage", "hours_to_show": 24,
+             "entities": [{"entity": f"sensor.{g.node}_{p}_solar_voltage", "name": p.upper()} for p in PORTS],
              "grid_options": {"columns": 12}},
             {"type": "history-graph", "title": "Power", "hours_to_show": 24,
              "entities": [{"entity": g.own("solar power"), "name": "Solar"},

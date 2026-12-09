@@ -1,36 +1,75 @@
 {#-
-  What is wrong with one group of inverters, as JSON: a list of
-  {"level": "Alarm" or "Warning", "text": ...}, alarms first; [] when all is well.
+  Rules for the plant's dashboard and decider, in one place.
 
-  No thresholds of its own: the inverters judge their battery, load and
-  temperature themselves and say so in their warnings. Here only the mode and
-  the silence are read.
-    Alarm:   the node or an inverter is silent, or an inverter gives no output
-             (Fault, Shutdown, Standby, Charge: the rooms of the group are dark).
-    Warning: an inverter raises a warning, or is still starting (Power on).
+  pv_level(entity): how an inverter's PV input voltage looks, '' when fine.
+  The inverter needs at least 277 V on PV to make its output; ours are built
+  for 380 V, at most 500 V. Judged only while the sun is above min_sun
+  degrees: at night every PV input reads 0 V, and that is not a fault.
+    Alarm:   below low (290 V) or above high (450 V)
+    Warning: more than deviation (50 V) off target (380 V)
+
+  group_issues(node): what is wrong with one group of inverters, as JSON: a
+  list of {"level": "Alarm" or "Warning", "text": ...}, alarms first; [] when
+  all is well. The same complaint about several inverters comes as one line:
+  "Inverters A, B, C: Battery low". Battery, load and temperature are judged by
+  the inverters themselves and come as their warnings; here only silence, the
+  mode and the PV voltage are read.
+    Alarm:   the node or an inverter is silent, an inverter gives no output
+             (Fault, Shutdown, Standby, Charge: the rooms of the group are
+             dark), PV voltage out of its limits
+    Warning: an inverter raises a warning, is still starting (Power on), or
+             its PV voltage is off target
 
   node: the node's name as in entity ids, for example "inverter_node_1".
 -#}
+{%- macro pv_level(entity, low=290, high=450, target=380, deviation=50, min_sun=10) -%}
+{%- if has_value(entity) and (state_attr('sun.sun', 'elevation') | float(0)) >= min_sun -%}
+  {%- set volts = states(entity) | float -%}
+  {{- 'Alarm' if volts < low or volts > high else 'Warning' if (volts - target) | abs > deviation else '' -}}
+{%- endif -%}
+{%- endmacro -%}
+
 {%- macro group_issues(node) -%}
-{%- set ns = namespace(alarms=[], warnings=[]) -%}
+{%- set ns = namespace(raw=[], issues=[]) -%}
 {%- if not has_value('sensor.' ~ node ~ '_wi_fi_signal') -%}
-  {%- set ns.alarms = ns.alarms + [{'level': 'Alarm', 'text': 'Node is offline'}] -%}
+  {%- set ns.raw = ns.raw + [{'level': 'Alarm', 'what': 'Node is offline', 'port': ''}] -%}
 {%- else -%}
   {%- for port in ['a', 'b', 'c'] -%}
-    {%- set name = 'Inverter ' ~ port | upper -%}
     {%- set entity = node ~ '_' ~ port -%}
+    {%- set name = port | upper -%}
     {%- set mode = states('sensor.' ~ entity ~ '_mode') -%}
     {%- if mode in ['unknown', 'unavailable'] -%}
-      {%- set ns.alarms = ns.alarms + [{'level': 'Alarm', 'text': name ~ ' does not answer'}] -%}
+      {%- set ns.raw = ns.raw + [{'level': 'Alarm', 'what': 'does not answer', 'port': name}] -%}
     {%- elif mode in ['Fault', 'Shutdown', 'Standby', 'Charge'] -%}
-      {%- set ns.alarms = ns.alarms + [{'level': 'Alarm', 'text': name ~ ': ' ~ mode ~ ', no output'}] -%}
+      {%- set ns.raw = ns.raw + [{'level': 'Alarm', 'what': mode ~ ', no output', 'port': name}] -%}
     {%- elif mode == 'Power on' -%}
-      {%- set ns.warnings = ns.warnings + [{'level': 'Warning', 'text': name ~ ' is starting'}] -%}
+      {%- set ns.raw = ns.raw + [{'level': 'Warning', 'what': 'starting', 'port': name}] -%}
     {%- endif -%}
     {%- if is_state('binary_sensor.' ~ entity ~ '_problem', 'on') -%}
-      {%- set ns.warnings = ns.warnings + [{'level': 'Warning', 'text': name ~ ': ' ~ states('sensor.' ~ entity ~ '_warnings')}] -%}
+      {%- set ns.raw = ns.raw + [{'level': 'Warning', 'what': states('sensor.' ~ entity ~ '_warnings'), 'port': name}] -%}
+    {%- endif -%}
+    {%- set pv = 'sensor.' ~ entity ~ '_solar_voltage' -%}
+    {%- set level = pv_level(pv) -%}
+    {%- if level -%}
+      {%- set what = 'PV voltage out of 290–450 V' if level == 'Alarm' else 'PV voltage off 380 V' -%}
+      {%- set ns.raw = ns.raw + [{'level': level, 'what': what, 'port': name ~ ' ' ~ (states(pv) | float | round(0) | int) ~ ' V'}] -%}
     {%- endif -%}
   {%- endfor -%}
 {%- endif -%}
-{{- (ns.alarms + ns.warnings) | to_json -}}
+{#- One line per level and complaint; sorting by "level|what" puts alarms first. -#}
+{%- for item in ns.raw -%}
+  {%- set ns.issues = ns.issues + [dict(item, key=item.level ~ '|' ~ item.what)] -%}
+{%- endfor -%}
+{%- set ns.raw = [] -%}
+{%- for group in ns.issues | groupby('key') -%}
+  {%- set first = group.list | first -%}
+  {%- set ports = group.list | map(attribute='port') | list -%}
+  {%- if first.port == '' -%}
+    {%- set text = first.what -%}
+  {%- else -%}
+    {%- set text = ('Inverter ' if ports | length == 1 else 'Inverters ') ~ ports | join(', ') ~ ': ' ~ first.what -%}
+  {%- endif -%}
+  {%- set ns.raw = ns.raw + [{'level': first.level, 'text': text}] -%}
+{%- endfor -%}
+{{- ns.raw | to_json -}}
 {%- endmacro -%}
