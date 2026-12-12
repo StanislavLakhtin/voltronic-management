@@ -23,6 +23,22 @@ GROUPS = {
 }
 
 PORTS = "abc"
+
+# The grid input from ZECO, before the stabilizers: a PZEM-004T on each line of the power node.
+GRID_NODE, GRID_TITLE = "power-node-1", "ZECO grid"
+LINES = ("l1", "l2", "l3")
+
+# The battery of each group, the same in all three. The forecast counts down to
+# CUT_OFF, where the inverters of groups 1 and 2 switch their output off; group 3
+# runs on below it, and for it the forecast says when it passes that line.
+BATTERY_KWH = 30.0   # estimated from the nights of December: about 600 Ah at 51.2 V
+CUT_OFF = 30         # %
+FULL_VOLTS = 57.0    # float is 57.6 V: at that voltage and 100 % from the inverters the battery is full
+DRAIN_MINUTES = 30   # how long the consumption the forecast divides by is averaged over
+# A string whose energy today is below this share of its neighbours' mean is coloured in the
+# table. In the first December days the healthy strings stayed within 92–118 %; 2A, shaded every
+# afternoon, gave 81–98 %, and 3C 82–90 %.
+SHORTFALL = 0.9
 LEVEL_COLORS = {"OK": "green", "Warning": "amber", "Alarm": "red"}
 LEVEL_ICONS = {"OK": "mdi:check-circle", "Warning": "mdi:alert", "Alarm": "mdi:alert-octagon"}
 
@@ -47,6 +63,10 @@ class Group:
 
     def own(self, name):
         return f"sensor.{self.id}_{slug(name)}"
+
+    def line(self, line, sensor):
+        """A sensor of one grid line of the power node: line('l1', 'voltage')."""
+        return f"sensor.{self.node}_{line}_{sensor}"
 
 
 # ---------------------------------------------------------------- sensors
@@ -130,10 +150,154 @@ def group_sensors(g):
                       f"{{{{ (amps * ({values(volts)} | average(default=0))) | round(0) }}}}"),
             "availability": any_value(volts),
         },
+        one_way(f"{g.title} battery charging", f"solar_{g.id}_battery_charging",
+                g.own("battery power"), "-", "mdi:battery-arrow-up"),
+        one_way(f"{g.title} battery discharging", f"solar_{g.id}_battery_discharging",
+                g.own("battery power"), "", "mdi:battery-arrow-down"),
     ]
 
 
-def plant_sensors(groups):
+def one_way(name, unique_id, source, sign, icon):
+    """One direction of a power that changes sign: the battery's charging or discharging alone."""
+    return {
+        "name": name,
+        "unique_id": unique_id,
+        "unit_of_measurement": "W",
+        "device_class": "power",
+        "state_class": "measurement",
+        "icon": icon,
+        "state": f"{{{{ [0, {sign}(states('{source}') | float(0))] | max }}}}",   # 0 first: max keeps it over -0.0
+        "availability": f"{{{{ has_value('{source}') }}}}",
+    }
+
+
+def energy_sensors(g):
+    """kWh counters for Home Assistant's energy dashboard, which wants energy, not power:
+    the inverters keep no counters of their own, so power is summed over time here."""
+    counters = [("solar energy", "solar power"), ("load energy", "load"),
+                ("battery energy in", "battery charging"), ("battery energy out", "battery discharging")]
+    return [{
+        "platform": "integration",
+        "name": f"{g.title} {name}",
+        "unique_id": f"solar_{g.id}_{slug(name)}",
+        "source": g.own(source),
+        "method": "left",          # power holds between readings: no guessing of a slope
+        "unit_prefix": "k",
+        "round": 3,
+        "max_sub_interval": {"minutes": 5},
+    } for name, source in counters]
+
+
+def solar_today(g):
+    """Energy of each string since midnight, from its power once a minute.
+
+    The inverters keep no energy counters, and power alone hides a loss that comes
+    for two hours a day: a string shaded each afternoon looks fine at noon.
+    """
+    sensors = []
+    for p in PORTS:
+        power = f"sensor.{g.node}_{p}_solar_power"
+        sensors.append({
+            "name": f"{g.title} {p.upper()} solar today",
+            "unique_id": f"solar_{g.id}_{p}_solar_today",
+            "unit_of_measurement": "kWh",
+            "device_class": "energy",
+            "state_class": "total_increasing",
+            "icon": "mdi:solar-panel",
+            "state": f"""\
+{{%- set old = this.state | float(0) if this.attributes.day == now().date() | string else 0 %}}
+{{{{ (old + states('{power}') | float(0) / 60000) | round(4) }}}}""",
+            # The day the count belongs to: the first minute of a new one starts it from zero.
+            "attributes": {"day": "{{ now().date() | string }}"},
+        })
+    return {"triggers": [{"trigger": "time_pattern", "minutes": "/1"}], "sensor": sensors}
+
+
+def battery_counter(g):
+    """The group's own count of its battery charge, once a minute, and what follows from it.
+
+    The inverters' charge follows the battery voltage, which is flat for this
+    chemistry: in the evening it loses 40 % in 50 Ah, at night 18 % in 130 Ah.
+    So the charge is counted here from the energy in and out of the battery,
+    and set right at the two moments when it is known for sure: 100 % when the
+    battery sits at float, CUT_OFF when the group goes dark at night.
+    """
+    charge, power = g.own("battery charge"), g.own("battery power")
+    counted, drain = g.own("battery charge counted"), g.own("battery drain")
+    per_minute = 100 / (BATTERY_KWH * 1000 * 60)   # % of the battery that 1 W takes in a minute
+    return {
+        "triggers": [
+            {"trigger": "time_pattern", "minutes": "/1", "id": "tick"},
+            {"trigger": "template", "id": "full", "for": "00:10:00",
+             "value_template": f"{{{{ states('{g.own('battery voltage')}') | float(0) >= {FULL_VOLTS}"
+                               f" and states('{charge}') | float(0) >= 99 }}}}"},
+            # The node dies with the inverters it watches: its sensors go unavailable.
+            {"trigger": "state", "entity_id": charge, "to": "unavailable", "id": "dark"},
+        ],
+        "sensor": [
+            {
+                "name": f"{g.title} battery charge counted",
+                "unique_id": f"solar_{g.id}_battery_charge_counted",
+                "unit_of_measurement": "%",
+                "device_class": "battery",
+                "state_class": "measurement",
+                "state": f"""\
+{{%- set old = this.state | float(none) %}}
+{{%- set watts = states('{power}') | float(none) %}}
+{{%- if trigger.id == 'full' %}}100
+{{%- elif old is none %}}{{{{ states('{charge}') | float({CUT_OFF}) }}}}
+{{%- elif trigger.id == 'dark' %}}{{{{ {CUT_OFF} if trigger.from_state.state | float(100) <= {CUT_OFF + 2} else old }}}}
+{{%- elif watts is none %}}{{{{ old }}}}
+{{%- else %}}{{{{ ([[old - watts * {per_minute:.9f}, 100] | min, 0] | max) | round(4) }}}}
+{{%- endif %}}""",
+                # Unavailable until there is something to start from: right after a restart
+                # the inverters' charge is not there yet, and a guess would stick.
+                "availability": f"{{{{ has_value('{counted}') or has_value('{charge}') }}}}",
+            },
+            {
+                # Battery power averaged over DRAIN_MINUTES: each minute moves the average
+                # 1/DRAIN_MINUTES of the way to the present value.
+                "name": f"{g.title} battery drain",
+                "unique_id": f"solar_{g.id}_battery_drain",
+                "unit_of_measurement": "W",
+                "device_class": "power",
+                "state_class": "measurement",
+                "state": f"""\
+{{%- set old = this.state | float(none) %}}
+{{%- set watts = states('{power}') | float(none) %}}
+{{{{ (old if watts is none else watts if old is none else old + (watts - old) / {DRAIN_MINUTES}) | float(0) | round(0) }}}}""",
+                "availability": f"{{{{ has_value('{drain}') or has_value('{power}') }}}}",
+            },
+            {
+                # When the counted charge reaches CUT_OFF at the present drain, to five
+                # minutes; known only while the battery gives power. Takes the other two
+                # as they were a minute ago.
+                "name": f"{g.title} battery runs out",
+                "unique_id": f"solar_{g.id}_battery_runs_out",
+                "device_class": "timestamp",
+                "state": f"""\
+{{%- set kwh = (states('{counted}') | float({CUT_OFF}) - {CUT_OFF}) * {BATTERY_KWH / 100} %}}
+{{%- set hours = [kwh, 0] | max * 1000 / [states('{drain}') | float(0), 1] | max %}}
+{{%- set at = now() + timedelta(hours=hours) %}}
+{{{{ at.replace(minute=at.minute // 5 * 5, second=0, microsecond=0).isoformat() }}}}""",
+                # Without a counted charge there is nothing to count down from.
+                "availability": f"{{{{ has_value('{counted}') and states('{drain}') | float(0) > 50 }}}}",
+            },
+        ],
+    }
+
+
+def grid_meters(grid):
+    """Energy from ZECO since midnight, per line, from the PZEM's own counter."""
+    return {slug(f"{grid.title} {line} today"): {
+        "name": f"{grid.title} {line.upper()} today",
+        "unique_id": f"solar_grid_{line}_today",
+        "source": grid.line(line, "energy"),
+        "cycle": "daily",
+    } for line in LINES}
+
+
+def plant_sensors(groups, grid):
     """The plant as a whole: every group's issues, named by group, alarms first."""
     pairs = ", ".join(f"('{g.title}', '{g.own('status')}')" for g in groups)
     issues = ("{% set ns = namespace(all=[]) %}"
@@ -148,6 +312,9 @@ def plant_sensors(groups):
                      "[" + ", ".join(f"'{g.own('solar power')}'" for g in groups) + "]", "mdi:solar-power"),
         power_sensor("Plant load", "solar_plant_load",
                      "[" + ", ".join(f"'{g.own('load')}'" for g in groups) + "]", "mdi:home-lightning-bolt"),
+        power_sensor("Plant grid power", "solar_plant_grid_power",
+                     "[" + ", ".join(f"'{grid.line(line, 'power')}'" for line in LINES) + "]",
+                     "mdi:transmission-tower"),
     ]
 
 
@@ -169,25 +336,54 @@ def tile(entity, name, color, **extra):
     return {"type": "tile", "entity": entity, "name": name, "color": color, **extra}
 
 
-# Numbers only, units in a line under the table: three groups side by side leave each table
-# little room, and "294 V" broke over two lines. An off value is coloured
-# (amber off target, red out of limits) instead of carrying a sign.
+# Numbers only, each unit under its column's name: three groups side by side leave each table
+# little room, and "294 V" broke over two lines. No load in %: it is Out over the inverter's rating. An off value is coloured instead of carrying
+# a sign: PV amber behind its neighbours, red cut off or too high; today's energy amber below
+# SHORTFALL of the neighbours' mean, which is (the group's total - this string's) / 2.
 INVERTER_TABLE = """\
-{%- from 'solar.jinja' import pv_level %}
+{%- from 'solar.jinja' import pv_issue %}
 {%- set colour = {'Alarm': '#c62828', 'Warning': '#e65100'} %}
 {%- macro n(id) -%}
 {{ (states(id) | float | round(0) | int) if has_value(id) else '—' }}
 {%- endmacro %}
-| | Mode | PV | Solar | Out | Load | Heat |
+{%- set ns = namespace(total=0) %}
+{%- for p in ['a', 'b', 'c'] %}{% set ns.total = ns.total + states('sensor.GROUP_' ~ p ~ '_solar_today') | float(0) %}{% endfor %}
+| | Mode | PV<br><sub>V</sub> | Solar<br><sub>W</sub> | Today<br><sub>kWh</sub> | Out<br><sub>W</sub> | Heat<br><sub>°C</sub> |
 |:--|:--|--:|--:|--:|--:|--:|
 {%- for p in ['a', 'b', 'c'] %}
 {%- set e = 'sensor.NODE_' ~ p %}
-{%- set level = pv_level(e ~ '_solar_voltage') %}
+{%- set level = (pv_issue('NODE', p) | from_json).level | default('') %}
 {%- set pv = n(e ~ '_solar_voltage') %}
-| **{{ p | upper }}** | {{ states(e ~ '_mode') }} | {{ ('<font color="' ~ colour[level] ~ '"><b>' ~ pv ~ '</b></font>') if level else pv }} | {{ n(e ~ '_solar_power') }} | {{ n(e ~ '_output_power') }} | {{ n(e ~ '_output_load') }} | {{ n(e ~ '_heat_sink_temperature') }} |
-{%- endfor %}
+{%- set today = 'sensor.GROUP_' ~ p ~ '_solar_today' %}
+{%- set kwh = states(today) | float(0) %}
+{%- set others = (ns.total - kwh) / 2 %}
+{%- set shown = ('%.1f' | format(kwh)) if has_value(today) else '—' %}
+{%- set low = has_value(today) and others >= 1 and kwh < SHORTFALL * others %}
+| **{{ p | upper }}** | {{ states(e ~ '_mode') }} | {{ ('<font color="' ~ colour[level] ~ '"><b>' ~ pv ~ '</b></font>') if level else pv }} | {{ n(e ~ '_solar_power') }} | {{ ('<font color="' ~ colour.Warning ~ '">' ~ shown ~ '</font>') if low else shown }} | {{ n(e ~ '_output_power') }} | {{ n(e ~ '_heat_sink_temperature') }} |
+{%- endfor %}"""
 
-<sub>PV in V, solar and output in W, load in %, heat sink in °C</sub>"""
+# The grid input, a line per row. A line that is off is coloured: red without voltage or below
+# the low limit, amber above the high one. Today is the line's own meter since midnight.
+GRID_TABLE = """\
+{%- set colour = {'low': '#c62828', 'lost': '#c62828', 'high': '#e65100'} %}
+{%- macro n(id, digits=0, scale=1) -%}
+{%- set v = ((states(id) | float / scale) | round(digits)) if has_value(id) else none -%}
+{{ '—' if v is none else v if digits else v | int }}
+{%- endmacro %}
+{%- set ns = namespace(amps=0, watts=0, wh=0) %}
+| | Condition | Voltage<br><sub>V</sub> | Min – max<br><sub>V</sub> | Current<br><sub>A</sub> | Power<br><sub>kW</sub> | Power factor | Frequency<br><sub>Hz</sub> | Today<br><sub>kWh</sub> |
+|:--|:--|--:|--:|--:|--:|--:|--:|--:|
+{%- for line in LINES %}
+{%- set e = 'sensor.NODE_' ~ line %}
+{%- set c = states(e ~ '_condition') %}
+{%- set today = 'sensor.METER_' ~ line ~ '_today' %}
+{%- set ns.amps = ns.amps + states(e ~ '_current') | float(0) %}
+{%- set ns.watts = ns.watts + states(e ~ '_power') | float(0) %}
+{%- set ns.wh = ns.wh + states(today) | float(0) %}
+| **{{ line | upper }}** | {{ ('<font color="' ~ colour[c] ~ '"><b>' ~ c ~ '</b></font>') if c in colour else c }} | {{ n(e ~ '_voltage') }} | {{ n(e ~ '_voltage_min') }} – {{ n(e ~ '_voltage_max') }} | {{ n(e ~ '_current', 1) }} | {{ n(e ~ '_power', 2, 1000) }} | {{ n(e ~ '_power_factor', 2) }} | {{ n(e ~ '_frequency', 1) }} | {{ n(today, 1, 1000) }} |
+{%- endfor %}
+| **All** | | | | {{ ns.amps | round(1) }} | {{ (ns.watts / 1000) | round(2) }} | | | {{ (ns.wh / 1000) | round(1) }} |"""
+
 
 # One box per group, one line per complaint, alarms in bold: compact even when many inverters complain.
 ALERTS = """\
@@ -215,8 +411,44 @@ def group_section(g):
             tile(g.own("battery power"), "Battery output", "green"),
             tile(g.own("solar power"), "Solar", "amber"),
             tile(g.own("load"), "Load", "blue"),
-            {"type": "markdown", "content": INVERTER_TABLE.replace("NODE", g.node),
+            {"type": "markdown", "grid_options": {"columns": 12},
+             "content": "{% from 'solar.jinja' import battery_forecast %}"
+                        f"{{{{ battery_forecast('{g.id}', {CUT_OFF}, {BATTERY_KWH}) }}}}"},
+            {"type": "markdown", "content": INVERTER_TABLE.replace("NODE", g.node).replace("GROUP", g.id).replace("SHORTFALL", str(SHORTFALL)),
              "grid_options": {"columns": 12}},
+        ],
+    }
+
+
+# A section that spans several columns has twelve grid cells per column: its cards take
+# "full", not 12, to fill it.
+def grid_section(grid):
+    return {
+        "type": "grid",
+        "column_span": 3,
+        "cards": [
+            {"type": "heading", "heading": grid.title, "icon": "mdi:transmission-tower",
+             "badges": [{"type": "entity", "entity": "sensor.plant_grid_power", "show_state": True,
+                         "color": "deep-purple"}]},
+            {"type": "markdown", "grid_options": {"columns": "full"},
+             "content": GRID_TABLE.replace("NODE", grid.node).replace("METER", slug(grid.title))
+                                  .replace("LINES", repr(list(LINES)))},
+        ],
+    }
+
+
+def grid_history_section(grid):
+    return {
+        "type": "grid",
+        "column_span": 3,
+        "cards": [
+            {"type": "heading", "heading": grid.title, "icon": "mdi:transmission-tower"},
+            {"type": "history-graph", "title": "Voltage", "hours_to_show": 24,
+             "entities": [{"entity": grid.line(line, "voltage"), "name": line.upper()} for line in LINES],
+             "grid_options": {"columns": "full"}},
+            {"type": "history-graph", "title": "Power", "hours_to_show": 24,
+             "entities": [{"entity": grid.line(line, "power"), "name": line.upper()} for line in LINES],
+             "grid_options": {"columns": "full"}},
         ],
     }
 
@@ -228,6 +460,7 @@ def history_section(g):
             {"type": "heading", "heading": g.title, "icon": "mdi:chart-line"},
             {"type": "history-graph", "title": "Battery", "hours_to_show": 24,
              "entities": [{"entity": g.own("battery charge"), "name": "Charge"},
+                          {"entity": g.own("battery charge counted"), "name": "Counted"},
                           {"entity": g.own("battery voltage"), "name": "Voltage"}],
              "grid_options": {"columns": 12}},
             {"type": "history-graph", "title": "PV voltage", "hours_to_show": 24,
@@ -257,7 +490,7 @@ def node_section(node, g):
     }
 
 
-def dashboard(groups):
+def dashboard(groups, grid):
     return {
         "title": "Solar plant",
         "views": [
@@ -271,6 +504,8 @@ def dashboard(groups):
                                                                 "name": "Plant"})
                           + [{"type": "entity", "entity": "sensor.plant_solar_power", "name": "Solar",
                               "show_name": True, "color": "amber"},
+                             {"type": "entity", "entity": "sensor.plant_grid_power", "name": "Grid",
+                              "show_name": True, "color": "deep-purple"},
                              {"type": "entity", "entity": "sensor.plant_load", "name": "Load",
                               "show_name": True, "color": "blue"}],
                 "sections": [
@@ -278,7 +513,8 @@ def dashboard(groups):
                      "column_span": 3,
                      "visibility": [{"condition": "state", "entity": "sensor.plant_status", "state_not": "OK"}],
                      "cards": [{"type": "heading", "heading": "Needs attention", "icon": "mdi:bell-alert"},
-                               {"type": "markdown", "content": ALERTS, "grid_options": {"columns": 12}}]},
+                               {"type": "markdown", "content": ALERTS, "grid_options": {"columns": "full"}}]},
+                    grid_section(grid),
                 ] + [group_section(g) for g in groups],
             },
             {
@@ -287,7 +523,7 @@ def dashboard(groups):
                 "icon": "mdi:chart-line",
                 "type": "sections",
                 "max_columns": 3,
-                "sections": [history_section(g) for g in groups],
+                "sections": [grid_history_section(grid)] + [history_section(g) for g in groups],
             },
             {
                 "title": "Nodes",
@@ -295,7 +531,8 @@ def dashboard(groups):
                 "icon": "mdi:access-point-network",
                 "type": "sections",
                 "max_columns": 3,
-                "sections": [node_section(node, Group(node, title)) for node, title in GROUPS.items()],
+                "sections": [node_section(node, Group(node, title))
+                             for node, title in [*GROUPS.items(), (GRID_NODE, GRID_TITLE)]],
             },
         ],
     }
@@ -343,6 +580,36 @@ def to_yaml(value, indent=0):
     return lines
 
 
+def energy_prefs(groups, grid):
+    """What the energy dashboard shows, as its own settings: Home Assistant keeps them
+    in .storage, not in YAML, so tools/ha_deploy.sh puts them there.
+    ZECO as one grid connection per line, each with its own meter, so that one silent
+    PZEM leaves a gap and not a false reset of a summed counter. Solar and a battery
+    per group, and each group's rooms as one consumer: what is left of the house
+    total is the rooms on the grid behind the stabilizers, and the inverters' losses."""
+    forecast = ["01M8RS5R6XTM7K1YP7GWRR2DMG"]   # Forecast.Solar, set up by hand on the server
+    solar = [{"type": "solar", "stat_energy_from": g.own("solar energy"), "stat_rate": g.own("solar power"),
+              "config_entry_solar_forecast": forecast} for g in groups]
+    battery = [{"type": "battery", "stat_energy_from": g.own("battery energy out"),
+                "stat_energy_to": g.own("battery energy in"), "stat_rate": g.own("battery power")} for g in groups]
+    mains = [{"type": "grid", "stat_energy_from": grid.line(line, "energy"), "stat_energy_to": None,
+              "stat_cost": None, "entity_energy_price": None, "number_energy_price": None,
+              "stat_compensation": None, "entity_energy_price_export": None, "number_energy_price_export": None,
+              "stat_rate": grid.line(line, "power")} for line in LINES]
+    return {
+        "energy_sources": mains + solar + battery,
+        "device_consumption": [{"stat_consumption": g.own("load energy"), "name": g.title,
+                                "stat_rate": g.own("load")} for g in groups],
+        "device_consumption_water": [],
+        "device_consumption_gas": [],
+    }
+
+
+def write_json(path, value):
+    path.write_text(json.dumps(value, indent=2) + "\n", encoding="utf-8")
+    print(f"wrote {path.relative_to(ROOT.parent.parent)}")
+
+
 def write(path, value):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(HEADER + "\n".join(to_yaml(value)) + "\n", encoding="utf-8")
@@ -351,9 +618,14 @@ def write(path, value):
 
 def main():
     groups = [Group(node, title) for node, title in GROUPS.items()]
-    sensors = [s for g in groups for s in group_sensors(g)] + plant_sensors(groups)
-    write(ROOT / "packages" / "solar.yaml", {"template": [{"sensor": sensors}]})
-    write(ROOT / "dashboards" / "solar.yaml", dashboard(groups))
+    grid = Group(GRID_NODE, GRID_TITLE)
+    sensors = [s for g in groups for s in group_sensors(g)] + plant_sensors(groups, grid)
+    write(ROOT / "packages" / "solar.yaml",
+          {"template": [{"sensor": sensors}] + [c(g) for g in groups for c in (battery_counter, solar_today)],
+           "sensor": [s for g in groups for s in energy_sensors(g)],
+           "utility_meter": grid_meters(grid)})
+    write_json(ROOT / "energy.json", energy_prefs(groups, grid))
+    write(ROOT / "dashboards" / "solar.yaml", dashboard(groups, grid))
 
 
 if __name__ == "__main__":

@@ -46,6 +46,11 @@ views:
         show_name: true
         color: amber
       - type: entity
+        entity: sensor.plant_grid_power
+        name: Grid
+        show_name: true
+        color: deep-purple
+      - type: entity
         entity: sensor.plant_load
         name: Load
         show_name: true
@@ -70,7 +75,40 @@ views:
               </ha-alert>
               {%- endfor %}
             grid_options:
-              columns: 12
+              columns: full
+      - type: grid
+        column_span: 3
+        cards:
+          - type: heading
+            heading: "ZECO grid"
+            icon: mdi:transmission-tower
+            badges:
+              - type: entity
+                entity: sensor.plant_grid_power
+                show_state: true
+                color: deep-purple
+          - type: markdown
+            grid_options:
+              columns: full
+            content: |-
+              {%- set colour = {'low': '#c62828', 'lost': '#c62828', 'high': '#e65100'} %}
+              {%- macro n(id, digits=0, scale=1) -%}
+              {%- set v = ((states(id) | float / scale) | round(digits)) if has_value(id) else none -%}
+              {{ '—' if v is none else v if digits else v | int }}
+              {%- endmacro %}
+              {%- set ns = namespace(amps=0, watts=0, wh=0) %}
+              | | Condition | Voltage<br><sub>V</sub> | Min – max<br><sub>V</sub> | Current<br><sub>A</sub> | Power<br><sub>kW</sub> | Power factor | Frequency<br><sub>Hz</sub> | Today<br><sub>kWh</sub> |
+              |:--|:--|--:|--:|--:|--:|--:|--:|--:|
+              {%- for line in ['l1', 'l2', 'l3'] %}
+              {%- set e = 'sensor.power_node_1_' ~ line %}
+              {%- set c = states(e ~ '_condition') %}
+              {%- set today = 'sensor.zeco_grid_' ~ line ~ '_today' %}
+              {%- set ns.amps = ns.amps + states(e ~ '_current') | float(0) %}
+              {%- set ns.watts = ns.watts + states(e ~ '_power') | float(0) %}
+              {%- set ns.wh = ns.wh + states(today) | float(0) %}
+              | **{{ line | upper }}** | {{ ('<font color="' ~ colour[c] ~ '"><b>' ~ c ~ '</b></font>') if c in colour else c }} | {{ n(e ~ '_voltage') }} | {{ n(e ~ '_voltage_min') }} – {{ n(e ~ '_voltage_max') }} | {{ n(e ~ '_current', 1) }} | {{ n(e ~ '_power', 2, 1000) }} | {{ n(e ~ '_power_factor', 2) }} | {{ n(e ~ '_frequency', 1) }} | {{ n(today, 1, 1000) }} |
+              {%- endfor %}
+              | **All** | | | | {{ ns.amps | round(1) }} | {{ (ns.watts / 1000) | round(2) }} | | | {{ (ns.wh / 1000) | round(1) }} |
       - type: grid
         cards:
           - type: heading
@@ -138,22 +176,32 @@ views:
             name: Load
             color: blue
           - type: markdown
+            grid_options:
+              columns: 12
+            content: >-
+              {% from 'solar.jinja' import battery_forecast %}{{ battery_forecast('group_1', 30, 30.0) }}
+          - type: markdown
             content: |-
-              {%- from 'solar.jinja' import pv_level %}
+              {%- from 'solar.jinja' import pv_issue %}
               {%- set colour = {'Alarm': '#c62828', 'Warning': '#e65100'} %}
               {%- macro n(id) -%}
               {{ (states(id) | float | round(0) | int) if has_value(id) else '—' }}
               {%- endmacro %}
-              | | Mode | PV | Solar | Out | Load | Heat |
+              {%- set ns = namespace(total=0) %}
+              {%- for p in ['a', 'b', 'c'] %}{% set ns.total = ns.total + states('sensor.group_1_' ~ p ~ '_solar_today') | float(0) %}{% endfor %}
+              | | Mode | PV<br><sub>V</sub> | Solar<br><sub>W</sub> | Today<br><sub>kWh</sub> | Out<br><sub>W</sub> | Heat<br><sub>°C</sub> |
               |:--|:--|--:|--:|--:|--:|--:|
               {%- for p in ['a', 'b', 'c'] %}
               {%- set e = 'sensor.inverter_node_1_' ~ p %}
-              {%- set level = pv_level(e ~ '_solar_voltage') %}
+              {%- set level = (pv_issue('inverter_node_1', p) | from_json).level | default('') %}
               {%- set pv = n(e ~ '_solar_voltage') %}
-              | **{{ p | upper }}** | {{ states(e ~ '_mode') }} | {{ ('<font color="' ~ colour[level] ~ '"><b>' ~ pv ~ '</b></font>') if level else pv }} | {{ n(e ~ '_solar_power') }} | {{ n(e ~ '_output_power') }} | {{ n(e ~ '_output_load') }} | {{ n(e ~ '_heat_sink_temperature') }} |
+              {%- set today = 'sensor.group_1_' ~ p ~ '_solar_today' %}
+              {%- set kwh = states(today) | float(0) %}
+              {%- set others = (ns.total - kwh) / 2 %}
+              {%- set shown = ('%.1f' | format(kwh)) if has_value(today) else '—' %}
+              {%- set low = has_value(today) and others >= 1 and kwh < 0.9 * others %}
+              | **{{ p | upper }}** | {{ states(e ~ '_mode') }} | {{ ('<font color="' ~ colour[level] ~ '"><b>' ~ pv ~ '</b></font>') if level else pv }} | {{ n(e ~ '_solar_power') }} | {{ ('<font color="' ~ colour.Warning ~ '">' ~ shown ~ '</font>') if low else shown }} | {{ n(e ~ '_output_power') }} | {{ n(e ~ '_heat_sink_temperature') }} |
               {%- endfor %}
-
-              <sub>PV in V, solar and output in W, load in %, heat sink in °C</sub>
             grid_options:
               columns: 12
       - type: grid
@@ -223,22 +271,32 @@ views:
             name: Load
             color: blue
           - type: markdown
+            grid_options:
+              columns: 12
+            content: >-
+              {% from 'solar.jinja' import battery_forecast %}{{ battery_forecast('group_2', 30, 30.0) }}
+          - type: markdown
             content: |-
-              {%- from 'solar.jinja' import pv_level %}
+              {%- from 'solar.jinja' import pv_issue %}
               {%- set colour = {'Alarm': '#c62828', 'Warning': '#e65100'} %}
               {%- macro n(id) -%}
               {{ (states(id) | float | round(0) | int) if has_value(id) else '—' }}
               {%- endmacro %}
-              | | Mode | PV | Solar | Out | Load | Heat |
+              {%- set ns = namespace(total=0) %}
+              {%- for p in ['a', 'b', 'c'] %}{% set ns.total = ns.total + states('sensor.group_2_' ~ p ~ '_solar_today') | float(0) %}{% endfor %}
+              | | Mode | PV<br><sub>V</sub> | Solar<br><sub>W</sub> | Today<br><sub>kWh</sub> | Out<br><sub>W</sub> | Heat<br><sub>°C</sub> |
               |:--|:--|--:|--:|--:|--:|--:|
               {%- for p in ['a', 'b', 'c'] %}
               {%- set e = 'sensor.inverter_node_2_' ~ p %}
-              {%- set level = pv_level(e ~ '_solar_voltage') %}
+              {%- set level = (pv_issue('inverter_node_2', p) | from_json).level | default('') %}
               {%- set pv = n(e ~ '_solar_voltage') %}
-              | **{{ p | upper }}** | {{ states(e ~ '_mode') }} | {{ ('<font color="' ~ colour[level] ~ '"><b>' ~ pv ~ '</b></font>') if level else pv }} | {{ n(e ~ '_solar_power') }} | {{ n(e ~ '_output_power') }} | {{ n(e ~ '_output_load') }} | {{ n(e ~ '_heat_sink_temperature') }} |
+              {%- set today = 'sensor.group_2_' ~ p ~ '_solar_today' %}
+              {%- set kwh = states(today) | float(0) %}
+              {%- set others = (ns.total - kwh) / 2 %}
+              {%- set shown = ('%.1f' | format(kwh)) if has_value(today) else '—' %}
+              {%- set low = has_value(today) and others >= 1 and kwh < 0.9 * others %}
+              | **{{ p | upper }}** | {{ states(e ~ '_mode') }} | {{ ('<font color="' ~ colour[level] ~ '"><b>' ~ pv ~ '</b></font>') if level else pv }} | {{ n(e ~ '_solar_power') }} | {{ ('<font color="' ~ colour.Warning ~ '">' ~ shown ~ '</font>') if low else shown }} | {{ n(e ~ '_output_power') }} | {{ n(e ~ '_heat_sink_temperature') }} |
               {%- endfor %}
-
-              <sub>PV in V, solar and output in W, load in %, heat sink in °C</sub>
             grid_options:
               columns: 12
       - type: grid
@@ -308,22 +366,32 @@ views:
             name: Load
             color: blue
           - type: markdown
+            grid_options:
+              columns: 12
+            content: >-
+              {% from 'solar.jinja' import battery_forecast %}{{ battery_forecast('group_3', 30, 30.0) }}
+          - type: markdown
             content: |-
-              {%- from 'solar.jinja' import pv_level %}
+              {%- from 'solar.jinja' import pv_issue %}
               {%- set colour = {'Alarm': '#c62828', 'Warning': '#e65100'} %}
               {%- macro n(id) -%}
               {{ (states(id) | float | round(0) | int) if has_value(id) else '—' }}
               {%- endmacro %}
-              | | Mode | PV | Solar | Out | Load | Heat |
+              {%- set ns = namespace(total=0) %}
+              {%- for p in ['a', 'b', 'c'] %}{% set ns.total = ns.total + states('sensor.group_3_' ~ p ~ '_solar_today') | float(0) %}{% endfor %}
+              | | Mode | PV<br><sub>V</sub> | Solar<br><sub>W</sub> | Today<br><sub>kWh</sub> | Out<br><sub>W</sub> | Heat<br><sub>°C</sub> |
               |:--|:--|--:|--:|--:|--:|--:|
               {%- for p in ['a', 'b', 'c'] %}
               {%- set e = 'sensor.inverter_node_3_' ~ p %}
-              {%- set level = pv_level(e ~ '_solar_voltage') %}
+              {%- set level = (pv_issue('inverter_node_3', p) | from_json).level | default('') %}
               {%- set pv = n(e ~ '_solar_voltage') %}
-              | **{{ p | upper }}** | {{ states(e ~ '_mode') }} | {{ ('<font color="' ~ colour[level] ~ '"><b>' ~ pv ~ '</b></font>') if level else pv }} | {{ n(e ~ '_solar_power') }} | {{ n(e ~ '_output_power') }} | {{ n(e ~ '_output_load') }} | {{ n(e ~ '_heat_sink_temperature') }} |
+              {%- set today = 'sensor.group_3_' ~ p ~ '_solar_today' %}
+              {%- set kwh = states(today) | float(0) %}
+              {%- set others = (ns.total - kwh) / 2 %}
+              {%- set shown = ('%.1f' | format(kwh)) if has_value(today) else '—' %}
+              {%- set low = has_value(today) and others >= 1 and kwh < 0.9 * others %}
+              | **{{ p | upper }}** | {{ states(e ~ '_mode') }} | {{ ('<font color="' ~ colour[level] ~ '"><b>' ~ pv ~ '</b></font>') if level else pv }} | {{ n(e ~ '_solar_power') }} | {{ ('<font color="' ~ colour.Warning ~ '">' ~ shown ~ '</font>') if low else shown }} | {{ n(e ~ '_output_power') }} | {{ n(e ~ '_heat_sink_temperature') }} |
               {%- endfor %}
-
-              <sub>PV in V, solar and output in W, load in %, heat sink in °C</sub>
             grid_options:
               columns: 12
   - title: History
@@ -332,6 +400,36 @@ views:
     type: sections
     max_columns: 3
     sections:
+      - type: grid
+        column_span: 3
+        cards:
+          - type: heading
+            heading: "ZECO grid"
+            icon: mdi:transmission-tower
+          - type: history-graph
+            title: Voltage
+            hours_to_show: 24
+            entities:
+              - entity: sensor.power_node_1_l1_voltage
+                name: L1
+              - entity: sensor.power_node_1_l2_voltage
+                name: L2
+              - entity: sensor.power_node_1_l3_voltage
+                name: L3
+            grid_options:
+              columns: full
+          - type: history-graph
+            title: Power
+            hours_to_show: 24
+            entities:
+              - entity: sensor.power_node_1_l1_power
+                name: L1
+              - entity: sensor.power_node_1_l2_power
+                name: L2
+              - entity: sensor.power_node_1_l3_power
+                name: L3
+            grid_options:
+              columns: full
       - type: grid
         cards:
           - type: heading
@@ -343,6 +441,8 @@ views:
             entities:
               - entity: sensor.group_1_battery_charge
                 name: Charge
+              - entity: sensor.group_1_battery_charge_counted
+                name: Counted
               - entity: sensor.group_1_battery_voltage
                 name: Voltage
             grid_options:
@@ -382,6 +482,8 @@ views:
             entities:
               - entity: sensor.group_2_battery_charge
                 name: Charge
+              - entity: sensor.group_2_battery_charge_counted
+                name: Counted
               - entity: sensor.group_2_battery_voltage
                 name: Voltage
             grid_options:
@@ -421,6 +523,8 @@ views:
             entities:
               - entity: sensor.group_3_battery_charge
                 name: Charge
+              - entity: sensor.group_3_battery_charge_counted
+                name: Counted
               - entity: sensor.group_3_battery_voltage
                 name: Voltage
             grid_options:
@@ -532,6 +636,33 @@ views:
             color: blue
           - type: tile
             entity: update.inverter_node_3_firmware
+            name: Firmware
+            color: purple
+            grid_options:
+              columns: 12
+      - type: grid
+        cards:
+          - type: heading
+            heading: "power-node-1 · ZECO grid"
+            icon: mdi:access-point
+          - type: tile
+            entity: sensor.power_node_1_wi_fi_signal
+            name: "Wi-Fi signal"
+            color: blue
+          - type: tile
+            entity: sensor.power_node_1_packet_loss
+            name: "Packet loss"
+            color: orange
+          - type: tile
+            entity: sensor.power_node_1_wi_fi_disconnects
+            name: Disconnects
+            color: orange
+          - type: tile
+            entity: sensor.power_node_1_gateway_reply_time
+            name: "Router reply"
+            color: blue
+          - type: tile
+            entity: update.power_node_1_firmware
             name: Firmware
             color: purple
             grid_options:

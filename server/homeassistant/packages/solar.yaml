@@ -62,6 +62,26 @@ template:
           {{ (amps * (['sensor.inverter_node_1_a_battery_voltage', 'sensor.inverter_node_1_b_battery_voltage', 'sensor.inverter_node_1_c_battery_voltage'] | select('has_value') | map('states') | map('float') | average(default=0))) | round(0) }}
         availability: >-
           {{ ['sensor.inverter_node_1_a_battery_voltage', 'sensor.inverter_node_1_b_battery_voltage', 'sensor.inverter_node_1_c_battery_voltage'] | select('has_value') | list | count > 0 }}
+      - name: "Group 1 battery charging"
+        unique_id: solar_group_1_battery_charging
+        unit_of_measurement: W
+        device_class: power
+        state_class: measurement
+        icon: mdi:battery-arrow-up
+        state: >-
+          {{ [0, -(states('sensor.group_1_battery_power') | float(0))] | max }}
+        availability: >-
+          {{ has_value('sensor.group_1_battery_power') }}
+      - name: "Group 1 battery discharging"
+        unique_id: solar_group_1_battery_discharging
+        unit_of_measurement: W
+        device_class: power
+        state_class: measurement
+        icon: mdi:battery-arrow-down
+        state: >-
+          {{ [0, (states('sensor.group_1_battery_power') | float(0))] | max }}
+        availability: >-
+          {{ has_value('sensor.group_1_battery_power') }}
       - name: "Group 2 status"
         unique_id: solar_group_2_status
         state: |-
@@ -123,6 +143,26 @@ template:
           {{ (amps * (['sensor.inverter_node_2_a_battery_voltage', 'sensor.inverter_node_2_b_battery_voltage', 'sensor.inverter_node_2_c_battery_voltage'] | select('has_value') | map('states') | map('float') | average(default=0))) | round(0) }}
         availability: >-
           {{ ['sensor.inverter_node_2_a_battery_voltage', 'sensor.inverter_node_2_b_battery_voltage', 'sensor.inverter_node_2_c_battery_voltage'] | select('has_value') | list | count > 0 }}
+      - name: "Group 2 battery charging"
+        unique_id: solar_group_2_battery_charging
+        unit_of_measurement: W
+        device_class: power
+        state_class: measurement
+        icon: mdi:battery-arrow-up
+        state: >-
+          {{ [0, -(states('sensor.group_2_battery_power') | float(0))] | max }}
+        availability: >-
+          {{ has_value('sensor.group_2_battery_power') }}
+      - name: "Group 2 battery discharging"
+        unique_id: solar_group_2_battery_discharging
+        unit_of_measurement: W
+        device_class: power
+        state_class: measurement
+        icon: mdi:battery-arrow-down
+        state: >-
+          {{ [0, (states('sensor.group_2_battery_power') | float(0))] | max }}
+        availability: >-
+          {{ has_value('sensor.group_2_battery_power') }}
       - name: "Group 3 status"
         unique_id: solar_group_3_status
         state: |-
@@ -184,6 +224,26 @@ template:
           {{ (amps * (['sensor.inverter_node_3_a_battery_voltage', 'sensor.inverter_node_3_b_battery_voltage', 'sensor.inverter_node_3_c_battery_voltage'] | select('has_value') | map('states') | map('float') | average(default=0))) | round(0) }}
         availability: >-
           {{ ['sensor.inverter_node_3_a_battery_voltage', 'sensor.inverter_node_3_b_battery_voltage', 'sensor.inverter_node_3_c_battery_voltage'] | select('has_value') | list | count > 0 }}
+      - name: "Group 3 battery charging"
+        unique_id: solar_group_3_battery_charging
+        unit_of_measurement: W
+        device_class: power
+        state_class: measurement
+        icon: mdi:battery-arrow-up
+        state: >-
+          {{ [0, -(states('sensor.group_3_battery_power') | float(0))] | max }}
+        availability: >-
+          {{ has_value('sensor.group_3_battery_power') }}
+      - name: "Group 3 battery discharging"
+        unique_id: solar_group_3_battery_discharging
+        unit_of_measurement: W
+        device_class: power
+        state_class: measurement
+        icon: mdi:battery-arrow-down
+        state: >-
+          {{ [0, (states('sensor.group_3_battery_power') | float(0))] | max }}
+        availability: >-
+          {{ has_value('sensor.group_3_battery_power') }}
       - name: "Plant status"
         unique_id: solar_plant_status
         state: |-
@@ -215,3 +275,411 @@ template:
           {{ ['sensor.group_1_load', 'sensor.group_2_load', 'sensor.group_3_load'] | select('has_value') | map('states') | map('float') | sum | round(0) }}
         availability: >-
           {{ ['sensor.group_1_load', 'sensor.group_2_load', 'sensor.group_3_load'] | select('has_value') | list | count > 0 }}
+      - name: "Plant grid power"
+        unique_id: solar_plant_grid_power
+        unit_of_measurement: W
+        device_class: power
+        state_class: measurement
+        icon: mdi:transmission-tower
+        state: >-
+          {{ ['sensor.power_node_1_l1_power', 'sensor.power_node_1_l2_power', 'sensor.power_node_1_l3_power'] | select('has_value') | map('states') | map('float') | sum | round(0) }}
+        availability: >-
+          {{ ['sensor.power_node_1_l1_power', 'sensor.power_node_1_l2_power', 'sensor.power_node_1_l3_power'] | select('has_value') | list | count > 0 }}
+  - triggers:
+      - trigger: time_pattern
+        minutes: "/1"
+        id: tick
+      - trigger: template
+        id: full
+        for: "00:10:00"
+        value_template: >-
+          {{ states('sensor.group_1_battery_voltage') | float(0) >= 57.0 and states('sensor.group_1_battery_charge') | float(0) >= 99 }}
+      - trigger: state
+        entity_id: sensor.group_1_battery_charge
+        to: unavailable
+        id: dark
+    sensor:
+      - name: "Group 1 battery charge counted"
+        unique_id: solar_group_1_battery_charge_counted
+        unit_of_measurement: "%"
+        device_class: battery
+        state_class: measurement
+        state: |-
+          {%- set old = this.state | float(none) %}
+          {%- set watts = states('sensor.group_1_battery_power') | float(none) %}
+          {%- if trigger.id == 'full' %}100
+          {%- elif old is none %}{{ states('sensor.group_1_battery_charge') | float(30) }}
+          {%- elif trigger.id == 'dark' %}{{ 30 if trigger.from_state.state | float(100) <= 32 else old }}
+          {%- elif watts is none %}{{ old }}
+          {%- else %}{{ ([[old - watts * 0.000055556, 100] | min, 0] | max) | round(4) }}
+          {%- endif %}
+        availability: >-
+          {{ has_value('sensor.group_1_battery_charge_counted') or has_value('sensor.group_1_battery_charge') }}
+      - name: "Group 1 battery drain"
+        unique_id: solar_group_1_battery_drain
+        unit_of_measurement: W
+        device_class: power
+        state_class: measurement
+        state: |-
+          {%- set old = this.state | float(none) %}
+          {%- set watts = states('sensor.group_1_battery_power') | float(none) %}
+          {{ (old if watts is none else watts if old is none else old + (watts - old) / 30) | float(0) | round(0) }}
+        availability: >-
+          {{ has_value('sensor.group_1_battery_drain') or has_value('sensor.group_1_battery_power') }}
+      - name: "Group 1 battery runs out"
+        unique_id: solar_group_1_battery_runs_out
+        device_class: timestamp
+        state: |-
+          {%- set kwh = (states('sensor.group_1_battery_charge_counted') | float(30) - 30) * 0.3 %}
+          {%- set hours = [kwh, 0] | max * 1000 / [states('sensor.group_1_battery_drain') | float(0), 1] | max %}
+          {%- set at = now() + timedelta(hours=hours) %}
+          {{ at.replace(minute=at.minute // 5 * 5, second=0, microsecond=0).isoformat() }}
+        availability: >-
+          {{ has_value('sensor.group_1_battery_charge_counted') and states('sensor.group_1_battery_drain') | float(0) > 50 }}
+  - triggers:
+      - trigger: time_pattern
+        minutes: "/1"
+    sensor:
+      - name: "Group 1 A solar today"
+        unique_id: solar_group_1_a_solar_today
+        unit_of_measurement: kWh
+        device_class: energy
+        state_class: total_increasing
+        icon: mdi:solar-panel
+        state: |-
+          {%- set old = this.state | float(0) if this.attributes.day == now().date() | string else 0 %}
+          {{ (old + states('sensor.inverter_node_1_a_solar_power') | float(0) / 60000) | round(4) }}
+        attributes:
+          day: >-
+            {{ now().date() | string }}
+      - name: "Group 1 B solar today"
+        unique_id: solar_group_1_b_solar_today
+        unit_of_measurement: kWh
+        device_class: energy
+        state_class: total_increasing
+        icon: mdi:solar-panel
+        state: |-
+          {%- set old = this.state | float(0) if this.attributes.day == now().date() | string else 0 %}
+          {{ (old + states('sensor.inverter_node_1_b_solar_power') | float(0) / 60000) | round(4) }}
+        attributes:
+          day: >-
+            {{ now().date() | string }}
+      - name: "Group 1 C solar today"
+        unique_id: solar_group_1_c_solar_today
+        unit_of_measurement: kWh
+        device_class: energy
+        state_class: total_increasing
+        icon: mdi:solar-panel
+        state: |-
+          {%- set old = this.state | float(0) if this.attributes.day == now().date() | string else 0 %}
+          {{ (old + states('sensor.inverter_node_1_c_solar_power') | float(0) / 60000) | round(4) }}
+        attributes:
+          day: >-
+            {{ now().date() | string }}
+  - triggers:
+      - trigger: time_pattern
+        minutes: "/1"
+        id: tick
+      - trigger: template
+        id: full
+        for: "00:10:00"
+        value_template: >-
+          {{ states('sensor.group_2_battery_voltage') | float(0) >= 57.0 and states('sensor.group_2_battery_charge') | float(0) >= 99 }}
+      - trigger: state
+        entity_id: sensor.group_2_battery_charge
+        to: unavailable
+        id: dark
+    sensor:
+      - name: "Group 2 battery charge counted"
+        unique_id: solar_group_2_battery_charge_counted
+        unit_of_measurement: "%"
+        device_class: battery
+        state_class: measurement
+        state: |-
+          {%- set old = this.state | float(none) %}
+          {%- set watts = states('sensor.group_2_battery_power') | float(none) %}
+          {%- if trigger.id == 'full' %}100
+          {%- elif old is none %}{{ states('sensor.group_2_battery_charge') | float(30) }}
+          {%- elif trigger.id == 'dark' %}{{ 30 if trigger.from_state.state | float(100) <= 32 else old }}
+          {%- elif watts is none %}{{ old }}
+          {%- else %}{{ ([[old - watts * 0.000055556, 100] | min, 0] | max) | round(4) }}
+          {%- endif %}
+        availability: >-
+          {{ has_value('sensor.group_2_battery_charge_counted') or has_value('sensor.group_2_battery_charge') }}
+      - name: "Group 2 battery drain"
+        unique_id: solar_group_2_battery_drain
+        unit_of_measurement: W
+        device_class: power
+        state_class: measurement
+        state: |-
+          {%- set old = this.state | float(none) %}
+          {%- set watts = states('sensor.group_2_battery_power') | float(none) %}
+          {{ (old if watts is none else watts if old is none else old + (watts - old) / 30) | float(0) | round(0) }}
+        availability: >-
+          {{ has_value('sensor.group_2_battery_drain') or has_value('sensor.group_2_battery_power') }}
+      - name: "Group 2 battery runs out"
+        unique_id: solar_group_2_battery_runs_out
+        device_class: timestamp
+        state: |-
+          {%- set kwh = (states('sensor.group_2_battery_charge_counted') | float(30) - 30) * 0.3 %}
+          {%- set hours = [kwh, 0] | max * 1000 / [states('sensor.group_2_battery_drain') | float(0), 1] | max %}
+          {%- set at = now() + timedelta(hours=hours) %}
+          {{ at.replace(minute=at.minute // 5 * 5, second=0, microsecond=0).isoformat() }}
+        availability: >-
+          {{ has_value('sensor.group_2_battery_charge_counted') and states('sensor.group_2_battery_drain') | float(0) > 50 }}
+  - triggers:
+      - trigger: time_pattern
+        minutes: "/1"
+    sensor:
+      - name: "Group 2 A solar today"
+        unique_id: solar_group_2_a_solar_today
+        unit_of_measurement: kWh
+        device_class: energy
+        state_class: total_increasing
+        icon: mdi:solar-panel
+        state: |-
+          {%- set old = this.state | float(0) if this.attributes.day == now().date() | string else 0 %}
+          {{ (old + states('sensor.inverter_node_2_a_solar_power') | float(0) / 60000) | round(4) }}
+        attributes:
+          day: >-
+            {{ now().date() | string }}
+      - name: "Group 2 B solar today"
+        unique_id: solar_group_2_b_solar_today
+        unit_of_measurement: kWh
+        device_class: energy
+        state_class: total_increasing
+        icon: mdi:solar-panel
+        state: |-
+          {%- set old = this.state | float(0) if this.attributes.day == now().date() | string else 0 %}
+          {{ (old + states('sensor.inverter_node_2_b_solar_power') | float(0) / 60000) | round(4) }}
+        attributes:
+          day: >-
+            {{ now().date() | string }}
+      - name: "Group 2 C solar today"
+        unique_id: solar_group_2_c_solar_today
+        unit_of_measurement: kWh
+        device_class: energy
+        state_class: total_increasing
+        icon: mdi:solar-panel
+        state: |-
+          {%- set old = this.state | float(0) if this.attributes.day == now().date() | string else 0 %}
+          {{ (old + states('sensor.inverter_node_2_c_solar_power') | float(0) / 60000) | round(4) }}
+        attributes:
+          day: >-
+            {{ now().date() | string }}
+  - triggers:
+      - trigger: time_pattern
+        minutes: "/1"
+        id: tick
+      - trigger: template
+        id: full
+        for: "00:10:00"
+        value_template: >-
+          {{ states('sensor.group_3_battery_voltage') | float(0) >= 57.0 and states('sensor.group_3_battery_charge') | float(0) >= 99 }}
+      - trigger: state
+        entity_id: sensor.group_3_battery_charge
+        to: unavailable
+        id: dark
+    sensor:
+      - name: "Group 3 battery charge counted"
+        unique_id: solar_group_3_battery_charge_counted
+        unit_of_measurement: "%"
+        device_class: battery
+        state_class: measurement
+        state: |-
+          {%- set old = this.state | float(none) %}
+          {%- set watts = states('sensor.group_3_battery_power') | float(none) %}
+          {%- if trigger.id == 'full' %}100
+          {%- elif old is none %}{{ states('sensor.group_3_battery_charge') | float(30) }}
+          {%- elif trigger.id == 'dark' %}{{ 30 if trigger.from_state.state | float(100) <= 32 else old }}
+          {%- elif watts is none %}{{ old }}
+          {%- else %}{{ ([[old - watts * 0.000055556, 100] | min, 0] | max) | round(4) }}
+          {%- endif %}
+        availability: >-
+          {{ has_value('sensor.group_3_battery_charge_counted') or has_value('sensor.group_3_battery_charge') }}
+      - name: "Group 3 battery drain"
+        unique_id: solar_group_3_battery_drain
+        unit_of_measurement: W
+        device_class: power
+        state_class: measurement
+        state: |-
+          {%- set old = this.state | float(none) %}
+          {%- set watts = states('sensor.group_3_battery_power') | float(none) %}
+          {{ (old if watts is none else watts if old is none else old + (watts - old) / 30) | float(0) | round(0) }}
+        availability: >-
+          {{ has_value('sensor.group_3_battery_drain') or has_value('sensor.group_3_battery_power') }}
+      - name: "Group 3 battery runs out"
+        unique_id: solar_group_3_battery_runs_out
+        device_class: timestamp
+        state: |-
+          {%- set kwh = (states('sensor.group_3_battery_charge_counted') | float(30) - 30) * 0.3 %}
+          {%- set hours = [kwh, 0] | max * 1000 / [states('sensor.group_3_battery_drain') | float(0), 1] | max %}
+          {%- set at = now() + timedelta(hours=hours) %}
+          {{ at.replace(minute=at.minute // 5 * 5, second=0, microsecond=0).isoformat() }}
+        availability: >-
+          {{ has_value('sensor.group_3_battery_charge_counted') and states('sensor.group_3_battery_drain') | float(0) > 50 }}
+  - triggers:
+      - trigger: time_pattern
+        minutes: "/1"
+    sensor:
+      - name: "Group 3 A solar today"
+        unique_id: solar_group_3_a_solar_today
+        unit_of_measurement: kWh
+        device_class: energy
+        state_class: total_increasing
+        icon: mdi:solar-panel
+        state: |-
+          {%- set old = this.state | float(0) if this.attributes.day == now().date() | string else 0 %}
+          {{ (old + states('sensor.inverter_node_3_a_solar_power') | float(0) / 60000) | round(4) }}
+        attributes:
+          day: >-
+            {{ now().date() | string }}
+      - name: "Group 3 B solar today"
+        unique_id: solar_group_3_b_solar_today
+        unit_of_measurement: kWh
+        device_class: energy
+        state_class: total_increasing
+        icon: mdi:solar-panel
+        state: |-
+          {%- set old = this.state | float(0) if this.attributes.day == now().date() | string else 0 %}
+          {{ (old + states('sensor.inverter_node_3_b_solar_power') | float(0) / 60000) | round(4) }}
+        attributes:
+          day: >-
+            {{ now().date() | string }}
+      - name: "Group 3 C solar today"
+        unique_id: solar_group_3_c_solar_today
+        unit_of_measurement: kWh
+        device_class: energy
+        state_class: total_increasing
+        icon: mdi:solar-panel
+        state: |-
+          {%- set old = this.state | float(0) if this.attributes.day == now().date() | string else 0 %}
+          {{ (old + states('sensor.inverter_node_3_c_solar_power') | float(0) / 60000) | round(4) }}
+        attributes:
+          day: >-
+            {{ now().date() | string }}
+sensor:
+  - platform: integration
+    name: "Group 1 solar energy"
+    unique_id: solar_group_1_solar_energy
+    source: sensor.group_1_solar_power
+    method: left
+    unit_prefix: k
+    round: 3
+    max_sub_interval:
+      minutes: 5
+  - platform: integration
+    name: "Group 1 load energy"
+    unique_id: solar_group_1_load_energy
+    source: sensor.group_1_load
+    method: left
+    unit_prefix: k
+    round: 3
+    max_sub_interval:
+      minutes: 5
+  - platform: integration
+    name: "Group 1 battery energy in"
+    unique_id: solar_group_1_battery_energy_in
+    source: sensor.group_1_battery_charging
+    method: left
+    unit_prefix: k
+    round: 3
+    max_sub_interval:
+      minutes: 5
+  - platform: integration
+    name: "Group 1 battery energy out"
+    unique_id: solar_group_1_battery_energy_out
+    source: sensor.group_1_battery_discharging
+    method: left
+    unit_prefix: k
+    round: 3
+    max_sub_interval:
+      minutes: 5
+  - platform: integration
+    name: "Group 2 solar energy"
+    unique_id: solar_group_2_solar_energy
+    source: sensor.group_2_solar_power
+    method: left
+    unit_prefix: k
+    round: 3
+    max_sub_interval:
+      minutes: 5
+  - platform: integration
+    name: "Group 2 load energy"
+    unique_id: solar_group_2_load_energy
+    source: sensor.group_2_load
+    method: left
+    unit_prefix: k
+    round: 3
+    max_sub_interval:
+      minutes: 5
+  - platform: integration
+    name: "Group 2 battery energy in"
+    unique_id: solar_group_2_battery_energy_in
+    source: sensor.group_2_battery_charging
+    method: left
+    unit_prefix: k
+    round: 3
+    max_sub_interval:
+      minutes: 5
+  - platform: integration
+    name: "Group 2 battery energy out"
+    unique_id: solar_group_2_battery_energy_out
+    source: sensor.group_2_battery_discharging
+    method: left
+    unit_prefix: k
+    round: 3
+    max_sub_interval:
+      minutes: 5
+  - platform: integration
+    name: "Group 3 solar energy"
+    unique_id: solar_group_3_solar_energy
+    source: sensor.group_3_solar_power
+    method: left
+    unit_prefix: k
+    round: 3
+    max_sub_interval:
+      minutes: 5
+  - platform: integration
+    name: "Group 3 load energy"
+    unique_id: solar_group_3_load_energy
+    source: sensor.group_3_load
+    method: left
+    unit_prefix: k
+    round: 3
+    max_sub_interval:
+      minutes: 5
+  - platform: integration
+    name: "Group 3 battery energy in"
+    unique_id: solar_group_3_battery_energy_in
+    source: sensor.group_3_battery_charging
+    method: left
+    unit_prefix: k
+    round: 3
+    max_sub_interval:
+      minutes: 5
+  - platform: integration
+    name: "Group 3 battery energy out"
+    unique_id: solar_group_3_battery_energy_out
+    source: sensor.group_3_battery_discharging
+    method: left
+    unit_prefix: k
+    round: 3
+    max_sub_interval:
+      minutes: 5
+utility_meter:
+  zeco_grid_l1_today:
+    name: "ZECO grid L1 today"
+    unique_id: solar_grid_l1_today
+    source: sensor.power_node_1_l1_energy
+    cycle: daily
+  zeco_grid_l2_today:
+    name: "ZECO grid L2 today"
+    unique_id: solar_grid_l2_today
+    source: sensor.power_node_1_l2_energy
+    cycle: daily
+  zeco_grid_l3_today:
+    name: "ZECO grid L3 today"
+    unique_id: solar_grid_l3_today
+    source: sensor.power_node_1_l3_energy
+    cycle: daily

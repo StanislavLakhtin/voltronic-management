@@ -1,12 +1,18 @@
 {#-
   Rules for the plant's dashboard and decider, in one place.
 
-  pv_level(entity): how an inverter's PV input voltage looks, '' when fine.
-  The inverter needs at least 277 V on PV to make its output; ours are built
-  for 380 V, at most 500 V. Judged only while the sun is above min_sun
-  degrees: at night every PV input reads 0 V, and that is not a fault.
-    Alarm:   below low (290 V) or above high (450 V)
-    Warning: more than deviation (50 V) off target (380 V)
+  pv_issue(node, port): what is wrong with one inverter's PV input, as JSON:
+  {"level": "Alarm" or "Warning", "what": ...}, or {} when all is well.
+  Under load our strings sit at 200-310 V, well below their voltage at rest,
+  and the inverters make full power there: a fixed lower limit would be red
+  all day. So a string is judged against its neighbours in the group, which
+  share its sun and its heat. At night every PV input reads 0 V, and that is
+  not a fault; a low sun shades the arrays unevenly, and that is no fault
+  either. Eight days of history were clean with these limits.
+    Alarm:   sun above min_sun (10°): below dead (50 V), the string is cut
+             off; above high (450 V)
+    Warning: sun above high_sun (40°): more than lag (50 V) below the best
+             live neighbour
 
   group_issues(node): what is wrong with one group of inverters, as JSON: a
   list of {"level": "Alarm" or "Warning", "text": ...}, alarms first; [] when
@@ -16,17 +22,38 @@
   mode and the PV voltage are read.
     Alarm:   the node or an inverter is silent, an inverter gives no output
              (Fault, Shutdown, Standby, Charge: the rooms of the group are
-             dark), PV voltage out of its limits
+             dark), its PV string is cut off or too high
     Warning: an inverter raises a warning, is still starting (Power on), or
-             its PV voltage is off target
+             its PV voltage lags behind its neighbours
 
   node: the node's name as in entity ids, for example "inverter_node_1".
+
+  battery_forecast(group, cut_off, capacity_kwh): one line on how long the
+  group's battery lasts, from the charge the group counts itself and the
+  drain averaged over half an hour: "Lasts 5 h 10 min: down to 30 % at 02:40,
+  3 h 25 min before sunrise". While charging it says when the battery is full.
+  group: as in the group's own entity ids, for example "group_1".
+
+  duration(hours): "5 h 10 min", "40 min".
 -#}
-{%- macro pv_level(entity, low=290, high=450, target=380, deviation=50, min_sun=10) -%}
-{%- if has_value(entity) and (state_attr('sun.sun', 'elevation') | float(0)) >= min_sun -%}
+{%- macro pv_issue(node, port, dead=50, high=450, lag=50, min_sun=10, high_sun=40) -%}
+{%- set ns = namespace(issue={}, best=0) -%}
+{%- set entity = 'sensor.' ~ node ~ '_' ~ port ~ '_solar_voltage' -%}
+{%- set sun = state_attr('sun.sun', 'elevation') | float(0) -%}
+{%- if has_value(entity) and sun >= min_sun -%}
   {%- set volts = states(entity) | float -%}
-  {{- 'Alarm' if volts < low or volts > high else 'Warning' if (volts - target) | abs > deviation else '' -}}
+  {%- for other in ['a', 'b', 'c'] if other != port -%}
+    {%- set ns.best = [ns.best, states('sensor.' ~ node ~ '_' ~ other ~ '_solar_voltage') | float(0)] | max -%}
+  {%- endfor -%}
+  {%- if volts < dead -%}
+    {%- set ns.issue = {'level': 'Alarm', 'what': 'no PV voltage, string cut off'} -%}
+  {%- elif volts > high -%}
+    {%- set ns.issue = {'level': 'Alarm', 'what': 'PV voltage above ' ~ high ~ ' V'} -%}
+  {%- elif sun >= high_sun and ns.best >= dead and ns.best - volts > lag -%}
+    {%- set ns.issue = {'level': 'Warning', 'what': 'PV voltage over ' ~ lag ~ ' V below the others'} -%}
+  {%- endif -%}
 {%- endif -%}
+{{- ns.issue | to_json -}}
 {%- endmacro -%}
 
 {%- macro group_issues(node) -%}
@@ -48,11 +75,10 @@
     {%- if is_state('binary_sensor.' ~ entity ~ '_problem', 'on') -%}
       {%- set ns.raw = ns.raw + [{'level': 'Warning', 'what': states('sensor.' ~ entity ~ '_warnings'), 'port': name}] -%}
     {%- endif -%}
-    {%- set pv = 'sensor.' ~ entity ~ '_solar_voltage' -%}
-    {%- set level = pv_level(pv) -%}
-    {%- if level -%}
-      {%- set what = 'PV voltage out of 290–450 V' if level == 'Alarm' else 'PV voltage off 380 V' -%}
-      {%- set ns.raw = ns.raw + [{'level': level, 'what': what, 'port': name ~ ' ' ~ (states(pv) | float | round(0) | int) ~ ' V'}] -%}
+    {%- set pv = pv_issue(node, port) | from_json -%}
+    {%- if pv -%}
+      {%- set volts = states('sensor.' ~ entity ~ '_solar_voltage') | float | round(0) | int -%}
+      {%- set ns.raw = ns.raw + [dict(pv, port=name ~ ' ' ~ volts ~ ' V')] -%}
     {%- endif -%}
   {%- endfor -%}
 {%- endif -%}
@@ -72,4 +98,31 @@
   {%- set ns.raw = ns.raw + [{'level': first.level, 'text': text}] -%}
 {%- endfor -%}
 {{- ns.raw | to_json -}}
+{%- endmacro -%}
+
+{%- macro duration(hours) -%}
+{#- A moment just passed counts as none left: the forecast is rounded to five minutes. -#}
+{%- set minutes = ([hours, 0] | max * 60) | round(0) | int -%}
+{{- ((minutes // 60) ~ ' h ' if minutes >= 60 else '') ~ (minutes % 60) ~ ' min' -}}
+{%- endmacro -%}
+
+{%- macro battery_forecast(group, cut_off, capacity_kwh) -%}
+{%- set counted = states('sensor.' ~ group ~ '_battery_charge_counted') | float(none) -%}
+{%- set drain = states('sensor.' ~ group ~ '_battery_drain') | float(0) -%}
+{%- set runs_out = states('sensor.' ~ group ~ '_battery_runs_out') | as_datetime(none) -%}
+{%- set sunrise = state_attr('sun.sun', 'next_rising') | as_datetime(none) -%}
+{%- if counted is none -%}
+  The battery forecast is not ready yet
+{%- elif drain > 50 and counted <= cut_off -%}
+  **Below the {{ cut_off }} % cut-off**, the battery gives {{ drain | int }} W
+{%- elif drain > 50 and runs_out -%}
+  **Lasts {{ duration((runs_out - now()).total_seconds() / 3600) }}**: down to {{ cut_off }} % at {{ as_local(runs_out).strftime('%H:%M') }},
+  {%- if sunrise and runs_out < sunrise %} {{ duration((sunrise - runs_out).total_seconds() / 3600) }} before sunrise
+  {%- else %} after sunrise{% endif %}
+{%- elif drain < -50 -%}
+  **Charging** at {{ (-drain / 1000) | round(1) }} kW, full in {{ duration((100 - counted) / 100 * capacity_kwh * 1000 / -drain) }}
+{%- else -%}
+  **Battery idle**
+{%- endif -%}
+{%- if counted is not none %} · counted charge {{ counted | round(0) | int }} %{% endif -%}
 {%- endmacro -%}

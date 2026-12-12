@@ -1,0 +1,101 @@
+{
+  "energy_sources": [
+    {
+      "type": "grid",
+      "stat_energy_from": "sensor.power_node_1_l1_energy",
+      "stat_energy_to": null,
+      "stat_cost": null,
+      "entity_energy_price": null,
+      "number_energy_price": null,
+      "stat_compensation": null,
+      "entity_energy_price_export": null,
+      "number_energy_price_export": null,
+      "stat_rate": "sensor.power_node_1_l1_power"
+    },
+    {
+      "type": "grid",
+      "stat_energy_from": "sensor.power_node_1_l2_energy",
+      "stat_energy_to": null,
+      "stat_cost": null,
+      "entity_energy_price": null,
+      "number_energy_price": null,
+      "stat_compensation": null,
+      "entity_energy_price_export": null,
+      "number_energy_price_export": null,
+      "stat_rate": "sensor.power_node_1_l2_power"
+    },
+    {
+      "type": "grid",
+      "stat_energy_from": "sensor.power_node_1_l3_energy",
+      "stat_energy_to": null,
+      "stat_cost": null,
+      "entity_energy_price": null,
+      "number_energy_price": null,
+      "stat_compensation": null,
+      "entity_energy_price_export": null,
+      "number_energy_price_export": null,
+      "stat_rate": "sensor.power_node_1_l3_power"
+    },
+    {
+      "type": "solar",
+      "stat_energy_from": "sensor.group_1_solar_energy",
+      "stat_rate": "sensor.group_1_solar_power",
+      "config_entry_solar_forecast": [
+        "01M8RS5R6XTM7K1YP7GWRR2DMG"
+      ]
+    },
+    {
+      "type": "solar",
+      "stat_energy_from": "sensor.group_2_solar_energy",
+      "stat_rate": "sensor.group_2_solar_power",
+      "config_entry_solar_forecast": [
+        "01M8RS5R6XTM7K1YP7GWRR2DMG"
+      ]
+    },
+    {
+      "type": "solar",
+      "stat_energy_from": "sensor.group_3_solar_energy",
+      "stat_rate": "sensor.group_3_solar_power",
+      "config_entry_solar_forecast": [
+        "01M8RS5R6XTM7K1YP7GWRR2DMG"
+      ]
+    },
+    {
+      "type": "battery",
+      "stat_energy_from": "sensor.group_1_battery_energy_out",
+      "stat_energy_to": "sensor.group_1_battery_energy_in",
+      "stat_rate": "sensor.group_1_battery_power"
+    },
+    {
+      "type": "battery",
+      "stat_energy_from": "sensor.group_2_battery_energy_out",
+      "stat_energy_to": "sensor.group_2_battery_energy_in",
+      "stat_rate": "sensor.group_2_battery_power"
+    },
+    {
+      "type": "battery",
+      "stat_energy_from": "sensor.group_3_battery_energy_out",
+      "stat_energy_to": "sensor.group_3_battery_energy_in",
+      "stat_rate": "sensor.group_3_battery_power"
+    }
+  ],
+  "device_consumption": [
+    {
+      "stat_consumption": "sensor.group_1_load_energy",
+      "name": "Group 1",
+      "stat_rate": "sensor.group_1_load"
+    },
+    {
+      "stat_consumption": "sensor.group_2_load_energy",
+      "name": "Group 2",
+      "stat_rate": "sensor.group_2_load"
+    },
+    {
+      "stat_consumption": "sensor.group_3_load_energy",
+      "name": "Group 3",
+      "stat_rate": "sensor.group_3_load"
+    }
+  ],
+  "device_consumption_water": [],
+  "device_consumption_gas": []
+}
