@@ -6,6 +6,8 @@
 
 #include "discovery.h"
 #include "esp_log.h"
+#include "esp_timer.h"
+#include "link_health.h"
 #include "mqtt_client.h"
 
 static const char *TAG = "mqtt";
@@ -29,18 +31,26 @@ static const char *TAG = "mqtt";
  */
 #define OUT_BUFFER_BYTES (DISCOVERY_PAYLOAD_MAX + 256)
 _Static_assert(TOPIC_MAX + 32 < 256, "a topic must fit the room left beside the largest payload");
+/*
+ * Seconds of silence after which the broker counts the node gone and sends its
+ * last will, at one and a half times this: 30 s after a power cut, not the
+ * library's 3 minutes, during which Home Assistant would show the last values.
+ */
+#define KEEPALIVE_S 20
 
 static esp_mqtt_client_handle_t client;
-static mqtt_link_on_connect_t on_connect_hook;
-static mqtt_link_on_message_t on_message_hook;
+static mqtt_link_events_t events;
 static volatile bool connected;
+static volatile bool hushed;   /* rescue: only the essential messages go out */
+static int64_t connected_at;   /* esp_timer time of the present link; MQTT task only */
+static esp_timer_handle_t held_timer;
 static char base[TOPIC_MAX];             /* <prefix>/<node> */
 static char status_topic[TOPIC_MAX + sizeof "/status"];
 
 /* Hands a short, whole message to the hook as two strings. */
 static void deliver(const esp_mqtt_event_t *event)
 {
-    if (on_message_hook == NULL || event->current_data_offset != 0 || event->data_len != event->total_data_len) {
+    if (events.on_message == NULL || event->current_data_offset != 0 || event->data_len != event->total_data_len) {
         return;   /* longer than one piece: nothing the node listens to is that long */
     }
     char topic[TOPIC_MAX];
@@ -53,7 +63,7 @@ static void deliver(const esp_mqtt_event_t *event)
     topic[event->topic_len] = '\0';
     memcpy(payload, event->data, event->data_len);
     payload[event->data_len] = '\0';
-    on_message_hook(topic, payload);
+    events.on_message(topic, payload);
 }
 
 static void on_event(void *arg, esp_event_base_t event_base, int32_t id, void *data)
@@ -62,15 +72,26 @@ static void on_event(void *arg, esp_event_base_t event_base, int32_t id, void *d
         case MQTT_EVENT_CONNECTED:
             ESP_LOGI(TAG, "connected to broker");
             connected = true;
+            connected_at = esp_timer_get_time();
+            esp_timer_start_once(held_timer, LINK_HELD_US);
             esp_mqtt_client_enqueue(client, status_topic, "online", 0, 1, 1, true);
-            if (on_connect_hook != NULL) {
-                on_connect_hook();
+            if (events.on_connect != NULL) {
+                events.on_connect();
             }
             break;
-        case MQTT_EVENT_DISCONNECTED:
+        case MQTT_EVENT_DISCONNECTED: {
+            esp_timer_stop(held_timer);
+            if (!connected) {
+                break;   /* the attempt failed before the broker answered: no link has ended */
+            }
             connected = false;
-            ESP_LOGW(TAG, "broker lost, readings are not sent until it is back");
+            int64_t held_us = esp_timer_get_time() - connected_at;
+            ESP_LOGW(TAG, "broker lost after %.1f s, readings are not sent until it is back", held_us / 1e6);
+            if (events.on_drop != NULL) {
+                events.on_drop(held_us);
+            }
             break;
+        }
         case MQTT_EVENT_DATA:
             deliver(data);
             break;
@@ -86,16 +107,26 @@ static void on_event(void *arg, esp_event_base_t event_base, int32_t id, void *d
     }
 }
 
-esp_err_t mqtt_link_start(const settings_t *settings, mqtt_link_on_connect_t on_connect,
-                          mqtt_link_on_message_t on_message)
+static void link_held(void *arg)
+{
+    ESP_LOGI(TAG, "the link has held %lld s", LINK_HELD_US / 1000000);
+    if (events.on_held != NULL) {
+        events.on_held();
+    }
+}
+
+esp_err_t mqtt_link_start(const settings_t *settings, const mqtt_link_events_t *link_events)
 {
     const char *prefix = CONFIG_NODE_MQTT_TOPIC_PREFIX;
     if (prefix[0] == '\0' || strspn(prefix, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_") != strlen(prefix)) {
         ESP_LOGE(TAG, "topic prefix may hold only letters, digits, '-' and '_'");
         return ESP_ERR_INVALID_ARG;
     }
-    on_connect_hook = on_connect;
-    on_message_hook = on_message;
+    events = *link_events;
+    const esp_timer_create_args_t held = {.callback = link_held, .name = "link held"};
+    if (esp_timer_create(&held, &held_timer) != ESP_OK) {
+        return ESP_ERR_NO_MEM;
+    }
     snprintf(base, sizeof base, "%s/%s", prefix, settings->name);
     snprintf(status_topic, sizeof status_topic, "%s/status", base);
 
@@ -110,6 +141,7 @@ esp_err_t mqtt_link_start(const settings_t *settings, mqtt_link_on_connect_t on_
             .qos = 1,
             .retain = 1,
         },
+        .session.keepalive = KEEPALIVE_S,
         .outbox.limit = OUTBOX_LIMIT_BYTES,
         .buffer.out_size = OUT_BUFFER_BYTES,
     };
@@ -147,7 +179,7 @@ void mqtt_link_subscribe(const char *topic)
  * reading is dropped: the next cycle brings a fresh one, and a stale one sent
  * late could overwrite it.
  */
-void mqtt_link_publish(const char *subtopic, const char *payload)
+void mqtt_link_publish_essential(const char *subtopic, const char *payload)
 {
     if (client == NULL || !connected) {   /* the console still shows everything */
         return;
@@ -157,9 +189,21 @@ void mqtt_link_publish(const char *subtopic, const char *payload)
     esp_mqtt_client_publish(client, topic, payload, 0, 0, 1);
 }
 
+void mqtt_link_publish(const char *subtopic, const char *payload)
+{
+    if (!hushed) {
+        mqtt_link_publish_essential(subtopic, payload);
+    }
+}
+
+void mqtt_link_hush(void)
+{
+    hushed = true;
+}
+
 void mqtt_link_publish_config(const char *topic, const char *payload)
 {
-    if (client == NULL) {
+    if (client == NULL || hushed) {
         return;
     }
     if (esp_mqtt_client_enqueue(client, topic, payload, 0, 1, 1, true) < 0) {
@@ -169,7 +213,7 @@ void mqtt_link_publish_config(const char *topic, const char *payload)
 
 bool mqtt_link_send(const char *subtopic, const char *data, size_t len)
 {
-    if (client == NULL || !connected) {
+    if (client == NULL || !connected || hushed) {
         return false;
     }
     char topic[TOPIC_MAX + 32];

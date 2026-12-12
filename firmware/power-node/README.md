@@ -208,6 +208,12 @@ cc -std=c11 -Wall -Wextra -I firmware/power-node/main -o /tmp/test_modbus firmwa
 cc -std=c11 -Wall -Wextra -I firmware/power-node/main -o /tmp/test_line_state firmware/power-node/test/test_line_state.c firmware/power-node/main/line_state.c firmware/power-node/main/window.c firmware/power-node/main/limits.c && /tmp/test_line_state
 ```
 
+Общая часть узлов, когда пора в режим спасения:
+
+```bash
+cc -std=c11 -Wall -Wextra -I firmware/components/node/include -o /tmp/test_link_health firmware/components/node/test/test_link_health.c firmware/components/node/link_health.c && /tmp/test_link_health
+```
+
 **Линии узла** — в его файле настроек, ключ `lines`: имена через пробел,
 например `L1 L2 L3` до стабилизаторов или `GRID` на вводе. Первая линия —
 модуль на первой паре выводов (GPIO17/16), вторая — на второй (25/34),
@@ -303,7 +309,8 @@ read -rsp 'Пароль homeassistant: ' P; echo; mosquitto_sub -h 127.0.0.1 -u 
 В Home Assistant узел появляется сам: устройство `power-node-1` (связь и
 прошивка) и по устройству на линию, `power-node-1 L1` и т. д.
 
-**6. Обновления по сети** — как у узла инверторов:
+**6. Обновления по сети** — как у узла инверторов, с тем же пробным сроком и
+режимом спасения (`firmware/inverter-node/README.md`, разделы 3 и 8):
 `tools/release.sh power-node 192.168.6.40`.
 
 ## Стенд

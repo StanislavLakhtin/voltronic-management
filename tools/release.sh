@@ -19,10 +19,23 @@ cd "$(dirname "$0")/.."
 project=firmware/$role
 [ -f "$project/CMakeLists.txt" ] || { echo "no firmware for role \"$role\" in firmware/" >&2; exit 1; }
 
-# The version is the commit: two different builds must never share one.
+# The version is firmware/VERSION and the commit, 1.0.0+80132de: two different
+# builds must never share one. Home Assistant offers an update only for a higher
+# number, so a number goes out once, from one commit: the tag firmware-v<number>
+# marks it, and another commit with the same number is refused.
 if [ -n "$(git status --porcelain)" ]; then
     echo "uncommitted changes: commit first, the version is taken from the commit" >&2
     exit 1
+fi
+number=$(tr -d '[:space:]' < firmware/VERSION)
+tag="firmware-v$number"
+if tagged=$(git rev-parse -q --verify "refs/tags/$tag^{commit}"); then
+    if [ "$tagged" != "$(git rev-parse HEAD)" ]; then
+        echo "$number went out from commit $(git rev-parse --short "$tagged"): raise the number in firmware/VERSION" >&2
+        exit 1
+    fi
+else
+    git tag "$tag"
 fi
 idf.py -C "$project" build >/dev/null
 read -r version bin <<EOF
@@ -31,7 +44,7 @@ EOF
 python3 tools/check_secrets.py "$project/build/$bin" nodes/*.csv
 
 prefix=$(sed -n 's/^CONFIG_NODE_MQTT_TOPIC_PREFIX="\(.*\)"$/\1/p' "$project/sdkconfig")
-file="$role-$version.bin"
+file="$role-$(printf %s "$version" | tr + _).bin"   # no '+' in an address
 url="http://$server:8123/local/firmware/$file"
 
 scp -q "$project/build/$bin" "$ssh_target:/tmp/$file"

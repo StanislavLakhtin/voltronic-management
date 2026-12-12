@@ -12,6 +12,13 @@
  *   …open the role's own hardware…
  *   node_connect();        joins the network; the node keeps itself there
  *
+ * Rescue: when the broker keeps dropping the node within seconds of connecting
+ * (link_health.h), the node restarts into rescue. It then joins as usual but
+ * sends nothing except its status and firmware state, and skips the role's
+ * on_connect, so whatever broke the link cannot break it again and an update
+ * over the network gets through. Rescue ends with the update, or after half an
+ * hour with a normal restart. The role's own work goes on all the while.
+ *
  * Topics: see docs/architecture.md. Firmware for a role is published under
  * <prefix>/firmware/<role>/…, so one release never reaches another role's nodes.
  */

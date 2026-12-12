@@ -17,7 +17,8 @@
 
 static const char *TAG = "firmware";
 
-#define FIRMWARE_TRIAL_MINUTES 10
+/* Time to join Wi-Fi and the broker and then hold the link LINK_HELD_US (3 minutes). */
+#define FIRMWARE_TRIAL_MINUTES 15
 #define URL_MAX 256
 
 static char latest_url[URL_MAX];   /* MQTT task only */
@@ -37,12 +38,12 @@ static void report(bool in_progress, int percent)
         snprintf(text, sizeof text, "{\"installed_version\":\"%s\",\"in_progress\":false,\"update_percentage\":null}",
                  esp_app_get_description()->version);
     }
-    mqtt_link_publish("firmware", text);
+    mqtt_link_publish_essential("firmware", text);
 }
 
 static void trial_failed(void *arg)
 {
-    ESP_LOGE(TAG, "no broker for %d minutes on new firmware, going back", FIRMWARE_TRIAL_MINUTES);
+    ESP_LOGE(TAG, "no link held within %d minutes on new firmware, going back", FIRMWARE_TRIAL_MINUTES);
     esp_ota_mark_app_invalid_rollback_and_reboot();
 }
 
@@ -60,7 +61,7 @@ void firmware_start(void)
     if (!on_trial()) {
         return;
     }
-    ESP_LOGW(TAG, "first run after an update: it stays if the broker answers within %d minutes",
+    ESP_LOGW(TAG, "first run after an update: it stays if a link to the broker holds within %d minutes",
              FIRMWARE_TRIAL_MINUTES);
     const esp_timer_create_args_t args = {.callback = trial_failed, .name = "firmware trial"};
     if (esp_timer_create(&args, &trial) == ESP_OK) {
@@ -68,13 +69,22 @@ void firmware_start(void)
     }
 }
 
-void firmware_on_connect(const char *role)
+/*
+ * A broker that answers proves little: on 12 December one answered every time
+ * and dropped the node a second later, for bytes the firmware itself sent.
+ * Only a link that holds shows the firmware does its job.
+ */
+void firmware_link_held(void)
 {
     if (on_trial()) {
         esp_timer_stop(trial);
         esp_ota_mark_app_valid_cancel_rollback();
-        ESP_LOGI(TAG, "broker reached, the update stays");
+        ESP_LOGI(TAG, "the link held, the update stays");
     }
+}
+
+void firmware_on_connect(const char *role)
+{
     snprintf(url_topic, sizeof url_topic, "%s/firmware/%s/url", CONFIG_NODE_MQTT_TOPIC_PREFIX, role);
     snprintf(install_topic, sizeof install_topic, "%s/firmware/install", mqtt_link_base());
     mqtt_link_subscribe(url_topic);
