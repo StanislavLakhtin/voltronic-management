@@ -11,3 +11,9 @@ pattern readwrite homeassistant/+/%u/#
 # The newest firmware's address and version, published by tools/release.sh as
 # homeassistant: every node may read them, none may change them.
 pattern read solar/firmware/#
+
+# Dingtian relay boards keep their own topics, /dingtian/relay<serial>/…, over
+# Ethernet and Wi-Fi alike with firmware V3.1 (older ones wrote wrelay<serial>
+# over Wi-Fi). Each logs in under that very name, so this one line keeps every
+# board inside its own topics.
+pattern readwrite /dingtian/%u/#
