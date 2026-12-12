@@ -12,7 +12,7 @@
 | Роль | Исполнение | Состояние |
 |---|---|---|
 | Узел инверторов | [ESP32 + WCMCU-752](firmware/inverter-node/README.md) | работает, 3 узла |
-| Узел сети | [ESP32 + 3 PZEM-004T](firmware/power-node/README.md) | прошивка с порогами и событиями, ждёт стенда |
+| Узел сети | [ESP32 + 3 PZEM-004T](firmware/power-node/README.md) | стенд пройден, `power-node-1` готов к установке на ввод |
 | Узел переключения | [ESP32 + MCP23017, реле, PC817](firmware/switch-node/README.md) | схема |
 | | [Dingtian DTWONDER](devices/dingtian-switch/README.md) | схема, 3 блока в запасе |
 | Сервер | [Mosquitto + Home Assistant](server/README.md) | работает, дашборд «Solar plant» |
@@ -37,6 +37,7 @@
 | Задача | Где |
 |---|---|
 | Прошить новый узел инверторов | [firmware/inverter-node](firmware/inverter-node/README.md), разделы 6–7 |
+| Прошить и поставить узел сети | [firmware/power-node](firmware/power-node/README.md), раздел «Установка» |
 | Выпустить прошивку для обновления по сети | `tools/release.sh inverter-node 192.168.6.40`, там же, раздел 8 |
 | Собрать коробку узла инверторов | [hardware/inverter-node.md](hardware/inverter-node.md) |
 | Поднять сервер, завести пользователя брокера | [server/README.md](server/README.md) |

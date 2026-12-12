@@ -84,6 +84,10 @@ config POWER_LIMIT_HIGH_V
 
 config POWER_BENCH
     bool "Print every change of the readings (bench)"
-    default y
+    default n
+    help
+        Up to two lines a second per line, and the console is copied to the
+        broker (solar/<node>/log): for the bench only. Statistics every 30 s,
+        silences and events are printed either way.
 
 endmenu

@@ -33,14 +33,19 @@ static TaskHandle_t pusher;
 
 /* ------------------------------------------------------------ publishing */
 
+#define SUBTOPIC_MAX (LINE_NAME_MAX + 32)
+
+/* "<line>/<what>", or "<line>" alone when what is "". */
+static void line_subtopic(char subtopic[SUBTOPIC_MAX], size_t line, const char *what)
+{
+    snprintf(subtopic, SUBTOPIC_MAX, "%s%s%s", lines[line].name, what[0] ? "/" : "", what);
+}
+
+/* Retained: the latest value is what a subscriber coming later has to see. */
 static void publish_line(size_t line, const char *what, const char *payload)
 {
-    char subtopic[LINE_NAME_MAX + 32];
-    if (what[0] == '\0') {
-        snprintf(subtopic, sizeof subtopic, "%s", lines[line].name);
-    } else {
-        snprintf(subtopic, sizeof subtopic, "%s/%s", lines[line].name, what);
-    }
+    char subtopic[SUBTOPIC_MAX];
+    line_subtopic(subtopic, line, what);
     mqtt_link_publish(subtopic, payload);
 }
 
@@ -72,7 +77,10 @@ static void push_event(const event_item_t *item)
     printf("%s   >> %s, %.1f V (was %s for %.1f s)\n", lines[item->line].name, line_condition_name(e->condition),
            e->voltage, line_condition_name(e->previous), e->previous_lasted_us / 1e6);
     publish_condition(item->line, e->condition);
-    publish_line(item->line, "event", json);
+    /* Not retained: a change happens once, and a subscriber that comes later must not see it again. */
+    char subtopic[SUBTOPIC_MAX];
+    line_subtopic(subtopic, item->line, "event");
+    mqtt_link_send(subtopic, json, strlen(json));
 }
 
 static void push_summary(const summary_item_t *item)

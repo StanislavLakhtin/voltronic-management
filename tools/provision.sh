@@ -5,7 +5,7 @@
 #   . ~/esp/esp-idf/export.sh
 #   tools/provision.sh nodes/inverter-node-1.csv [serial port]
 #
-# The settings file format is in nodes/inverter-node-example.csv.
+# The settings file format is in nodes/<role>-example.csv.
 set -eu
 
 csv=${1:?usage: tools/provision.sh <settings file> [serial port]}
@@ -21,7 +21,7 @@ fi
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
-# 0x6000: the size of the nvs partition in firmware/inverter-node/partitions.csv
+# 0x6000: the size of the nvs partition, the same in every firmware/*/partitions.csv
 python "$IDF_PATH/components/nvs_flash/nvs_partition_generator/nvs_partition_gen.py" \
     generate "$csv" "$work/nvs.bin" 0x6000 >/dev/null
 python "$IDF_PATH/components/partition_table/parttool.py" ${port:+--port "$port"} \

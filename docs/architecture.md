@@ -19,7 +19,7 @@
 | Роль | Что делает | Исполнения | Где описано |
 |---|---|---|---|
 | **Узел инверторов** | опрашивает три инвертора группы по RS232, публикует их ответы | ESP32 + WCMCU-752 | [firmware/inverter-node](../firmware/inverter-node/README.md) |
-| **Узел сети** | меряет сеть после стабилизаторов: напряжение, частоту, ток, энергию по каждой линии | ESP32 + PZEM-004T | [firmware/power-node](../firmware/power-node/README.md) |
+| **Узел сети** | меряет сеть на вводе, до стабилизаторов (или после них): напряжение, частоту, ток, энергию по каждой линии | ESP32 + PZEM-004T | [firmware/power-node](../firmware/power-node/README.md) |
 | **Узел переключения** | читает положение ATS групп и по команде удерживает их на солнце или снимает | ESP32 + MCP23017 и модули реле; Dingtian DTWONDER | [firmware/switch-node](../firmware/switch-node/README.md), [devices/dingtian-switch](../devices/dingtian-switch/README.md) |
 
 Узлы только **меряют и исполняют**. Решения принимает **решатель** —
