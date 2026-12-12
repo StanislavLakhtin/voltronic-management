@@ -287,14 +287,29 @@ def battery_counter(g):
     }
 
 
-def grid_meters(grid):
-    """Energy from ZECO since midnight, per line, from the PZEM's own counter."""
-    return {slug(f"{grid.title} {line} today"): {
+# What each group's day is counted in: the name of the daily meter and its source.
+DAILY = (("solar", "solar energy"), ("battery out", "battery energy out"),
+         ("battery in", "battery energy in"), ("load", "load energy"))
+
+
+def daily_meters(groups, grid):
+    """Energy since midnight: ZECO per line from the PZEM's own counter, and each
+    group's solar, battery out and in, and rooms from the counters summed here."""
+    meters = {slug(f"{grid.title} {line} today"): {
         "name": f"{grid.title} {line.upper()} today",
         "unique_id": f"solar_grid_{line}_today",
         "source": grid.line(line, "energy"),
         "cycle": "daily",
     } for line in LINES}
+    for g in groups:
+        for name, source in DAILY:
+            meters[slug(f"{g.title} {name} today")] = {
+                "name": f"{g.title} {name} today",
+                "unique_id": f"solar_{g.id}_{slug(name)}_today",
+                "source": g.own(source),
+                "cycle": "daily",
+            }
+    return meters
 
 
 def plant_sensors(groups, grid):
@@ -315,6 +330,32 @@ def plant_sensors(groups, grid):
         power_sensor("Plant grid power", "solar_plant_grid_power",
                      "[" + ", ".join(f"'{grid.line(line, 'power')}'" for line in LINES) + "]",
                      "mdi:transmission-tower"),
+        {
+            # Everything the hotel draws: the groups' rooms behind the inverters and the
+            # rooms on the grid behind the stabilizers. ZECO never feeds the inverters,
+            # so what comes in from it is load; without grid power that part is 0.
+            "name": "Plant total load",
+            "unique_id": "solar_plant_total_load",
+            "unit_of_measurement": "W",
+            "device_class": "power",
+            "state_class": "measurement",
+            "icon": "mdi:home-lightning-bolt-outline",
+            "state": "{{ (states('sensor.plant_load') | float(0) + states('sensor.plant_grid_power') | float(0)) | round(0) }}",
+            "availability": "{{ has_value('sensor.plant_load') }}",
+        },
+        {
+            # On, No power, or which lines are lost. The node has no battery yet and goes
+            # dark with the grid, so a silent node counts as no power too.
+            "name": "ZECO grid supply",
+            "unique_id": "solar_grid_supply",
+            "icon": "{{ 'mdi:transmission-tower-off' if this.state == 'No power' else 'mdi:transmission-tower' }}",
+            "state": ("{% set ns = namespace(on=[], off=[]) %}"
+                      f"{{% for line in {list(LINES)!r} %}}"
+                      f"{{% if states('sensor.{grid.node}_' ~ line ~ '_condition') in ['normal', 'low', 'high'] %}}"
+                      "{% set ns.on = ns.on + [line | upper] %}{% else %}{% set ns.off = ns.off + [line | upper] %}"
+                      "{% endif %}{% endfor %}"
+                      "{{ 'No power' if not ns.on else (ns.off | join(', ') ~ ' lost') if ns.off else 'On' }}"),
+        },
     ]
 
 
@@ -385,6 +426,50 @@ GRID_TABLE = """\
 | **All** | | | | {{ ns.amps | round(1) }} | {{ (ns.watts / 1000) | round(2) }} | | | {{ (ns.wh / 1000) | round(1) }} |"""
 
 
+def energy_table(groups, grid):
+    """The day so far, kWh: what each group's sun made, what its battery gave and took,
+    what its rooms used, and the rooms on ZECO behind the stabilizers."""
+    def today(entity_slug):
+        return f"sensor.{entity_slug}_today"
+    rows, sums = [], {name: [] for name, _ in DAILY}
+    for g in groups:
+        cells = []
+        for name, _ in DAILY:
+            entity = today(slug(f"{g.title} {name}"))
+            sums[name].append(entity)
+            cells.append(f"{{{{ total(['{entity}']) }}}}")
+        rows.append(f"| **{g.title}** | " + " | ".join(cells) + " |")
+    grid_lines = [today(slug(f"{grid.title} {line}")) for line in LINES]
+    rows.append(f"| **{grid.title}** | | | | {{{{ total({grid_lines!r}) }}}} |")
+    total = " | ".join(f"{{{{ total({sums[name]!r}) }}}}" for name, _ in DAILY[:3])
+    rows.append(f"| **All** | {total} | **{{{{ total({sums['load'] + grid_lines!r}) }}}}** |")
+    return "\n".join([
+        # kWh whatever the meter counts in: the grid's come from the PZEM in Wh.
+        "{%- macro total(ids) -%}{%- set ns = namespace(kwh=0, any=false) -%}"
+        "{%- for id in ids if has_value(id) -%}"
+        "{%- set ns.kwh = ns.kwh + states(id) | float / (1000 if state_attr(id, 'unit_of_measurement') == 'Wh' else 1) -%}"
+        "{%- set ns.any = true -%}{%- endfor -%}"
+        "{{ ns.kwh | round(1) if ns.any else '—' }}{%- endmacro %}",
+        "| | Solar<br><sub>kWh</sub> | Battery gave<br><sub>kWh</sub> | Battery took<br><sub>kWh</sub> | Load<br><sub>kWh</sub> |",
+        "|:--|--:|--:|--:|--:|",
+        *rows,
+        "",
+        "<sub>Since midnight. Load of a group is its rooms behind the inverters; ZECO grid is the rooms on "
+        "the grid behind the stabilizers; All is the whole hotel.</sub>",
+    ])
+
+
+def energy_section(groups, grid):
+    return {
+        "type": "grid",
+        "column_span": 3,
+        "cards": [
+            {"type": "heading", "heading": "Energy today", "icon": "mdi:chart-box-outline"},
+            {"type": "markdown", "content": energy_table(groups, grid), "grid_options": {"columns": "full"}},
+        ],
+    }
+
+
 # One box per group, one line per complaint, alarms in bold: compact even when many inverters complain.
 ALERTS = """\
 {%- for g in (state_attr('sensor.plant_status', 'issues') or []) | groupby('group') %}
@@ -420,6 +505,21 @@ def group_section(g):
     }
 
 
+def grid_badges(kind):
+    """The grid's power while it has some, else what is wrong: No power in red, lost lines in amber."""
+    supply = "sensor.zeco_grid_supply"
+    return [
+        {"type": "entity", "entity": "sensor.plant_grid_power", "color": "deep-purple",
+         "visibility": [{"condition": "state", "entity": supply, "state": "On"}], **kind},
+        {"type": "entity", "entity": supply, "color": "red", "show_state": True,
+         "visibility": [{"condition": "state", "entity": supply, "state": "No power"}], **kind},
+        {"type": "entity", "entity": "sensor.plant_grid_power", "color": "amber",
+         "visibility": [{"condition": "state", "entity": supply, "state_not": ["On", "No power"]}], **kind},
+        {"type": "entity", "entity": supply, "color": "amber", "show_state": True,
+         "visibility": [{"condition": "state", "entity": supply, "state_not": ["On", "No power"]}], **kind},
+    ]
+
+
 # A section that spans several columns has twelve grid cells per column: its cards take
 # "full", not 12, to fill it.
 def grid_section(grid):
@@ -428,8 +528,7 @@ def grid_section(grid):
         "column_span": 3,
         "cards": [
             {"type": "heading", "heading": grid.title, "icon": "mdi:transmission-tower",
-             "badges": [{"type": "entity", "entity": "sensor.plant_grid_power", "show_state": True,
-                         "color": "deep-purple"}]},
+             "badges": grid_badges({"show_state": True})},
             {"type": "markdown", "grid_options": {"columns": "full"},
              "content": GRID_TABLE.replace("NODE", grid.node).replace("METER", slug(grid.title))
                                   .replace("LINES", repr(list(LINES)))},
@@ -503,11 +602,12 @@ def dashboard(groups, grid):
                 "badges": status_badges("sensor.plant_status", {"show_state": True, "show_name": True,
                                                                 "name": "Plant"})
                           + [{"type": "entity", "entity": "sensor.plant_solar_power", "name": "Solar",
-                              "show_name": True, "color": "amber"},
-                             {"type": "entity", "entity": "sensor.plant_grid_power", "name": "Grid",
-                              "show_name": True, "color": "deep-purple"},
-                             {"type": "entity", "entity": "sensor.plant_load", "name": "Load",
-                              "show_name": True, "color": "blue"}],
+                              "show_name": True, "color": "amber"}]
+                          + grid_badges({"show_name": True, "name": "Grid"})
+                          + [{"type": "entity", "entity": "sensor.plant_load", "name": "Inverters",
+                              "show_name": True, "color": "blue"},
+                             {"type": "entity", "entity": "sensor.plant_total_load", "name": "Total load",
+                              "show_name": True, "color": "indigo"}],
                 "sections": [
                     {"type": "grid",
                      "column_span": 3,
@@ -515,6 +615,7 @@ def dashboard(groups, grid):
                      "cards": [{"type": "heading", "heading": "Needs attention", "icon": "mdi:bell-alert"},
                                {"type": "markdown", "content": ALERTS, "grid_options": {"columns": "full"}}]},
                     grid_section(grid),
+                    energy_section(groups, grid),
                 ] + [group_section(g) for g in groups],
             },
             {
@@ -623,7 +724,7 @@ def main():
     write(ROOT / "packages" / "solar.yaml",
           {"template": [{"sensor": sensors}] + [c(g) for g in groups for c in (battery_counter, solar_today)],
            "sensor": [s for g in groups for s in energy_sensors(g)],
-           "utility_meter": grid_meters(grid)})
+           "utility_meter": daily_meters(groups, grid)})
     write_json(ROOT / "energy.json", energy_prefs(groups, grid))
     write(ROOT / "dashboards" / "solar.yaml", dashboard(groups, grid))
 

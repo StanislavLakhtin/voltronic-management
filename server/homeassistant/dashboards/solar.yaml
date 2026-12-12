@@ -47,14 +47,56 @@ views:
         color: amber
       - type: entity
         entity: sensor.plant_grid_power
-        name: Grid
-        show_name: true
         color: deep-purple
+        visibility:
+          - condition: state
+            entity: sensor.zeco_grid_supply
+            state: "On"
+        show_name: true
+        name: Grid
+      - type: entity
+        entity: sensor.zeco_grid_supply
+        color: red
+        show_state: true
+        visibility:
+          - condition: state
+            entity: sensor.zeco_grid_supply
+            state: "No power"
+        show_name: true
+        name: Grid
+      - type: entity
+        entity: sensor.plant_grid_power
+        color: amber
+        visibility:
+          - condition: state
+            entity: sensor.zeco_grid_supply
+            state_not:
+              - "On"
+              - "No power"
+        show_name: true
+        name: Grid
+      - type: entity
+        entity: sensor.zeco_grid_supply
+        color: amber
+        show_state: true
+        visibility:
+          - condition: state
+            entity: sensor.zeco_grid_supply
+            state_not:
+              - "On"
+              - "No power"
+        show_name: true
+        name: Grid
       - type: entity
         entity: sensor.plant_load
-        name: Load
+        name: Inverters
         show_name: true
         color: blue
+      - type: entity
+        entity: sensor.plant_total_load
+        name: "Total load"
+        show_name: true
+        color: indigo
     sections:
       - type: grid
         column_span: 3
@@ -85,8 +127,40 @@ views:
             badges:
               - type: entity
                 entity: sensor.plant_grid_power
-                show_state: true
                 color: deep-purple
+                visibility:
+                  - condition: state
+                    entity: sensor.zeco_grid_supply
+                    state: "On"
+                show_state: true
+              - type: entity
+                entity: sensor.zeco_grid_supply
+                color: red
+                show_state: true
+                visibility:
+                  - condition: state
+                    entity: sensor.zeco_grid_supply
+                    state: "No power"
+              - type: entity
+                entity: sensor.plant_grid_power
+                color: amber
+                visibility:
+                  - condition: state
+                    entity: sensor.zeco_grid_supply
+                    state_not:
+                      - "On"
+                      - "No power"
+                show_state: true
+              - type: entity
+                entity: sensor.zeco_grid_supply
+                color: amber
+                show_state: true
+                visibility:
+                  - condition: state
+                    entity: sensor.zeco_grid_supply
+                    state_not:
+                      - "On"
+                      - "No power"
           - type: markdown
             grid_options:
               columns: full
@@ -109,6 +183,26 @@ views:
               | **{{ line | upper }}** | {{ ('<font color="' ~ colour[c] ~ '"><b>' ~ c ~ '</b></font>') if c in colour else c }} | {{ n(e ~ '_voltage') }} | {{ n(e ~ '_voltage_min') }} – {{ n(e ~ '_voltage_max') }} | {{ n(e ~ '_current', 1) }} | {{ n(e ~ '_power', 2, 1000) }} | {{ n(e ~ '_power_factor', 2) }} | {{ n(e ~ '_frequency', 1) }} | {{ n(today, 1, 1000) }} |
               {%- endfor %}
               | **All** | | | | {{ ns.amps | round(1) }} | {{ (ns.watts / 1000) | round(2) }} | | | {{ (ns.wh / 1000) | round(1) }} |
+      - type: grid
+        column_span: 3
+        cards:
+          - type: heading
+            heading: "Energy today"
+            icon: mdi:chart-box-outline
+          - type: markdown
+            content: |-
+              {%- macro total(ids) -%}{%- set ns = namespace(kwh=0, any=false) -%}{%- for id in ids if has_value(id) -%}{%- set ns.kwh = ns.kwh + states(id) | float / (1000 if state_attr(id, 'unit_of_measurement') == 'Wh' else 1) -%}{%- set ns.any = true -%}{%- endfor -%}{{ ns.kwh | round(1) if ns.any else '—' }}{%- endmacro %}
+              | | Solar<br><sub>kWh</sub> | Battery gave<br><sub>kWh</sub> | Battery took<br><sub>kWh</sub> | Load<br><sub>kWh</sub> |
+              |:--|--:|--:|--:|--:|
+              | **Group 1** | {{ total(['sensor.group_1_solar_today']) }} | {{ total(['sensor.group_1_battery_out_today']) }} | {{ total(['sensor.group_1_battery_in_today']) }} | {{ total(['sensor.group_1_load_today']) }} |
+              | **Group 2** | {{ total(['sensor.group_2_solar_today']) }} | {{ total(['sensor.group_2_battery_out_today']) }} | {{ total(['sensor.group_2_battery_in_today']) }} | {{ total(['sensor.group_2_load_today']) }} |
+              | **Group 3** | {{ total(['sensor.group_3_solar_today']) }} | {{ total(['sensor.group_3_battery_out_today']) }} | {{ total(['sensor.group_3_battery_in_today']) }} | {{ total(['sensor.group_3_load_today']) }} |
+              | **ZECO grid** | | | | {{ total(['sensor.zeco_grid_l1_today', 'sensor.zeco_grid_l2_today', 'sensor.zeco_grid_l3_today']) }} |
+              | **All** | {{ total(['sensor.group_1_solar_today', 'sensor.group_2_solar_today', 'sensor.group_3_solar_today']) }} | {{ total(['sensor.group_1_battery_out_today', 'sensor.group_2_battery_out_today', 'sensor.group_3_battery_out_today']) }} | {{ total(['sensor.group_1_battery_in_today', 'sensor.group_2_battery_in_today', 'sensor.group_3_battery_in_today']) }} | **{{ total(['sensor.group_1_load_today', 'sensor.group_2_load_today', 'sensor.group_3_load_today', 'sensor.zeco_grid_l1_today', 'sensor.zeco_grid_l2_today', 'sensor.zeco_grid_l3_today']) }}** |
+
+              <sub>Since midnight. Load of a group is its rooms behind the inverters; ZECO grid is the rooms on the grid behind the stabilizers; All is the whole hotel.</sub>
+            grid_options:
+              columns: full
       - type: grid
         cards:
           - type: heading

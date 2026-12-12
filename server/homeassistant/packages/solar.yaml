@@ -285,6 +285,22 @@ template:
           {{ ['sensor.power_node_1_l1_power', 'sensor.power_node_1_l2_power', 'sensor.power_node_1_l3_power'] | select('has_value') | map('states') | map('float') | sum | round(0) }}
         availability: >-
           {{ ['sensor.power_node_1_l1_power', 'sensor.power_node_1_l2_power', 'sensor.power_node_1_l3_power'] | select('has_value') | list | count > 0 }}
+      - name: "Plant total load"
+        unique_id: solar_plant_total_load
+        unit_of_measurement: W
+        device_class: power
+        state_class: measurement
+        icon: mdi:home-lightning-bolt-outline
+        state: >-
+          {{ (states('sensor.plant_load') | float(0) + states('sensor.plant_grid_power') | float(0)) | round(0) }}
+        availability: >-
+          {{ has_value('sensor.plant_load') }}
+      - name: "ZECO grid supply"
+        unique_id: solar_grid_supply
+        icon: >-
+          {{ 'mdi:transmission-tower-off' if this.state == 'No power' else 'mdi:transmission-tower' }}
+        state: >-
+          {% set ns = namespace(on=[], off=[]) %}{% for line in ['l1', 'l2', 'l3'] %}{% if states('sensor.power_node_1_' ~ line ~ '_condition') in ['normal', 'low', 'high'] %}{% set ns.on = ns.on + [line | upper] %}{% else %}{% set ns.off = ns.off + [line | upper] %}{% endif %}{% endfor %}{{ 'No power' if not ns.on else (ns.off | join(', ') ~ ' lost') if ns.off else 'On' }}
   - triggers:
       - trigger: time_pattern
         minutes: "/1"
@@ -682,4 +698,64 @@ utility_meter:
     name: "ZECO grid L3 today"
     unique_id: solar_grid_l3_today
     source: sensor.power_node_1_l3_energy
+    cycle: daily
+  group_1_solar_today:
+    name: "Group 1 solar today"
+    unique_id: solar_group_1_solar_today
+    source: sensor.group_1_solar_energy
+    cycle: daily
+  group_1_battery_out_today:
+    name: "Group 1 battery out today"
+    unique_id: solar_group_1_battery_out_today
+    source: sensor.group_1_battery_energy_out
+    cycle: daily
+  group_1_battery_in_today:
+    name: "Group 1 battery in today"
+    unique_id: solar_group_1_battery_in_today
+    source: sensor.group_1_battery_energy_in
+    cycle: daily
+  group_1_load_today:
+    name: "Group 1 load today"
+    unique_id: solar_group_1_load_today
+    source: sensor.group_1_load_energy
+    cycle: daily
+  group_2_solar_today:
+    name: "Group 2 solar today"
+    unique_id: solar_group_2_solar_today
+    source: sensor.group_2_solar_energy
+    cycle: daily
+  group_2_battery_out_today:
+    name: "Group 2 battery out today"
+    unique_id: solar_group_2_battery_out_today
+    source: sensor.group_2_battery_energy_out
+    cycle: daily
+  group_2_battery_in_today:
+    name: "Group 2 battery in today"
+    unique_id: solar_group_2_battery_in_today
+    source: sensor.group_2_battery_energy_in
+    cycle: daily
+  group_2_load_today:
+    name: "Group 2 load today"
+    unique_id: solar_group_2_load_today
+    source: sensor.group_2_load_energy
+    cycle: daily
+  group_3_solar_today:
+    name: "Group 3 solar today"
+    unique_id: solar_group_3_solar_today
+    source: sensor.group_3_solar_energy
+    cycle: daily
+  group_3_battery_out_today:
+    name: "Group 3 battery out today"
+    unique_id: solar_group_3_battery_out_today
+    source: sensor.group_3_battery_energy_out
+    cycle: daily
+  group_3_battery_in_today:
+    name: "Group 3 battery in today"
+    unique_id: solar_group_3_battery_in_today
+    source: sensor.group_3_battery_energy_in
+    cycle: daily
+  group_3_load_today:
+    name: "Group 3 load today"
+    unique_id: solar_group_3_load_today
+    source: sensor.group_3_load_energy
     cycle: daily
