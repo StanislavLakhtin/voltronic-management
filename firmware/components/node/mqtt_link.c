@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "discovery.h"
 #include "esp_log.h"
 #include "mqtt_client.h"
 
@@ -17,6 +18,17 @@ static const char *TAG = "mqtt";
  * for three). Readings never go there: see mqtt_link_publish.
  */
 #define OUTBOX_LIMIT_BYTES (48 * 1024)
+/*
+ * Every message the node sends fits the client's outgoing buffer whole: the
+ * largest is a Home Assistant description, then a console chunk of 1 KB. The
+ * MQTT library of ESP-IDF 5.5.3 has a fault in its split sending: after it
+ * queues a message larger than the buffer, the next message sent at once is
+ * followed by stray bytes from memory, and the broker drops the node for a
+ * malformed packet. With nothing ever split, that path is never taken.
+ * The 256 bytes are room for the topic and the packet's own header.
+ */
+#define OUT_BUFFER_BYTES (DISCOVERY_PAYLOAD_MAX + 256)
+_Static_assert(TOPIC_MAX + 32 < 256, "a topic must fit the room left beside the largest payload");
 
 static esp_mqtt_client_handle_t client;
 static mqtt_link_on_connect_t on_connect_hook;
@@ -99,6 +111,7 @@ esp_err_t mqtt_link_start(const settings_t *settings, mqtt_link_on_connect_t on_
             .retain = 1,
         },
         .outbox.limit = OUTBOX_LIMIT_BYTES,
+        .buffer.out_size = OUT_BUFFER_BYTES,
     };
     client = esp_mqtt_client_init(&config);   /* copies the strings */
     if (client == NULL) {
