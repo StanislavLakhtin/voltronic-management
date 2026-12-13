@@ -759,3 +759,35 @@ utility_meter:
     unique_id: solar_group_3_load_today
     source: sensor.group_3_load_energy
     cycle: daily
+rest:
+  - resource: https://www.zanzibarpowerplanning.com/api/status
+    scan_interval: 300
+    timeout: 30
+    sensor:
+      - name: "ZECO load shedding"
+        unique_id: zeco_load_shedding
+        icon: mdi:calendar-clock
+        value_template: >-
+          {% from 'solar.jinja' import shedding %}{%- set x = shedding(value_json, 'jendele') | from_json %}{{ x.text }}
+      - name: "ZECO load shedding starts"
+        unique_id: zeco_load_shedding_starts
+        device_class: timestamp
+        icon: mdi:power-plug-off
+        availability: >-
+          {% from 'solar.jinja' import shedding %}{%- set x = shedding(value_json, 'jendele') | from_json %}{{ x.start is not none }}
+        value_template: >-
+          {% from 'solar.jinja' import shedding %}{%- set x = shedding(value_json, 'jendele') | from_json %}{{ x.start }}
+      - name: "ZECO load shedding ends"
+        unique_id: zeco_load_shedding_ends
+        device_class: timestamp
+        icon: mdi:power-plug
+        availability: >-
+          {% from 'solar.jinja' import shedding %}{%- set x = shedding(value_json, 'jendele') | from_json %}{{ x.end is not none }}
+        value_template: >-
+          {% from 'solar.jinja' import shedding %}{%- set x = shedding(value_json, 'jendele') | from_json %}{{ x.end }}
+    binary_sensor:
+      - name: "ZECO load shedding now"
+        unique_id: zeco_load_shedding_now
+        icon: mdi:transmission-tower-off
+        value_template: >-
+          {% from 'solar.jinja' import shedding %}{%- set x = shedding(value_json, 'jendele') | from_json %}{{ x.on }}

@@ -35,6 +35,13 @@
   group: as in the group's own entity ids, for example "group_1".
 
   duration(hours): "5 h 10 min", "40 min".
+
+  shedding(status, line): load shedding on one ZECO line, from Zanzibar Power
+  Planner's /api/status, as JSON: {"on": true while it is off now, "text":
+  what to show, "start", "end": the window that matters, the one on now or
+  else the next still to come, local ISO times or null}. The text reads
+  "Now, until 18:45", "Overdue, due back at 18:45", "Today 15:00–18:45",
+  "Tomorrow 08:00–11:45", "Fault reported", "Partly off" or "None planned".
 -#}
 {%- macro pv_issue(node, port, dead=50, high=450, lag=50, min_sun=10, high_sun=40) -%}
 {%- set ns = namespace(issue={}, best=0) -%}
@@ -125,4 +132,28 @@
   **Battery idle**
 {%- endif -%}
 {%- if counted is not none %} · counted charge {{ counted | round(0) | int }} %{% endif -%}
+{%- endmacro -%}
+
+{%- macro shedding(status, line) -%}
+{%- set l = status.lines | selectattr('id', 'eq', line) | first | default({}) -%}
+{%- set s = l.get('status') -%}
+{%- set on = s in ['shedding', 'overdue'] -%}
+{%- if on -%}
+  {%- set w = {'start': l.since, 'end': l.until} -%}
+{%- else -%}
+  {%- set w = (l.get('upcoming') or []) | selectattr('kind', 'eq', 'scheduled')
+              | selectattr('end', 'gt', now().timestamp() * 1000) | first | default(none) -%}
+{%- endif -%}
+{%- set start = (w.start / 1000) | as_datetime | as_local if w else none -%}
+{%- set end = (w.end / 1000) | as_datetime | as_local if w else none -%}
+{%- if not l -%}       {%- set text = 'Line ' ~ line ~ ' not found' -%}
+{%- elif s == 'shedding' -%} {%- set text = 'Now, until ' ~ end.strftime('%H:%M') -%}
+{%- elif s == 'overdue' -%}  {%- set text = 'Overdue, due back at ' ~ end.strftime('%H:%M') -%}
+{%- elif s == 'off' -%}      {%- set text = 'Fault reported' -%}
+{%- elif s == 'partial' -%}  {%- set text = 'Partly off' -%}
+{%- elif w -%}
+  {%- set text = ('Today ' if start.date() == now().date() else 'Tomorrow ' if start.date() == (now() + timedelta(days=1)).date() else start.strftime('%a %d %b ')) ~ start.strftime('%H:%M') ~ '–' ~ end.strftime('%H:%M') -%}
+{%- else -%}                 {%- set text = 'None planned' -%}
+{%- endif -%}
+{{- {'on': on, 'text': text, 'start': start.isoformat() if start else none, 'end': end.isoformat() if end else none} | to_json -}}
 {%- endmacro -%}

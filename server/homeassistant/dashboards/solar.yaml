@@ -88,6 +88,16 @@ views:
         show_name: true
         name: Grid
       - type: entity
+        entity: sensor.zeco_load_shedding
+        color: red
+        show_state: true
+        visibility:
+          - condition: state
+            entity: binary_sensor.zeco_load_shedding_now
+            state: "on"
+        show_name: true
+        name: "Load shedding"
+      - type: entity
         entity: sensor.plant_load
         name: Inverters
         show_name: true
@@ -161,6 +171,26 @@ views:
                     state_not:
                       - "On"
                       - "No power"
+              - type: entity
+                entity: sensor.zeco_load_shedding
+                color: red
+                show_state: true
+                visibility:
+                  - condition: state
+                    entity: binary_sensor.zeco_load_shedding_now
+                    state: "on"
+                show_name: true
+                name: "Load shedding"
+              - type: entity
+                entity: sensor.zeco_load_shedding
+                color: grey
+                show_state: true
+                visibility:
+                  - condition: state
+                    entity: binary_sensor.zeco_load_shedding_now
+                    state_not: "on"
+                show_name: true
+                name: "Load shedding"
           - type: markdown
             grid_options:
               columns: full

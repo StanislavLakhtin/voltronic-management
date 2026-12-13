@@ -28,6 +28,12 @@ PORTS = "abc"
 GRID_NODE, GRID_TITLE = "power-node-1", "ZECO grid"
 LINES = ("l1", "l2", "l3")
 
+# Planned load shedding on the hotel's ZECO line. Zanzibar Power Planner, a community
+# project and not ZECO's own, reads it from ZECO's WhatsApp groups; its page draws itself
+# from this JSON, asked here once every 5 minutes, and nothing else of the site is called.
+SHEDDING_URL = "https://www.zanzibarpowerplanning.com/api/status"
+SHEDDING_LINE = "jendele"   # Jendele (Chwaka) line
+
 # The battery of each group, the same in all three. The forecast counts down to
 # CUT_OFF, where the inverters of groups 1 and 2 switch their output off; group 3
 # runs on below it, and for it the forecast says when it passes that line.
@@ -359,6 +365,34 @@ def plant_sensors(groups, grid):
     ]
 
 
+def shedding(line):
+    """The hotel's line from one request: what to show, whether it is off now, and when the
+    window that matters starts and ends. Each entity takes its part of solar.jinja's shedding()."""
+    def part(expression):
+        return ("{% from 'solar.jinja' import shedding %}"
+                "{%- set x = shedding(value_json, '" + line + "') | from_json %}{{ " + expression + " }}")
+
+    def moment(name, unique_id, key, icon):
+        return {"name": name, "unique_id": unique_id, "device_class": "timestamp", "icon": icon,
+                "availability": part(f"x.{key} is not none"), "value_template": part(f"x.{key}")}
+
+    return [{
+        "resource": SHEDDING_URL,
+        "scan_interval": 300,
+        "timeout": 30,
+        "sensor": [
+            {"name": "ZECO load shedding", "unique_id": "zeco_load_shedding", "icon": "mdi:calendar-clock",
+             "value_template": part("x.text")},
+            moment("ZECO load shedding starts", "zeco_load_shedding_starts", "start", "mdi:power-plug-off"),
+            moment("ZECO load shedding ends", "zeco_load_shedding_ends", "end", "mdi:power-plug"),
+        ],
+        "binary_sensor": [
+            {"name": "ZECO load shedding now", "unique_id": "zeco_load_shedding_now",
+             "icon": "mdi:transmission-tower-off", "value_template": part("x.on")},
+        ],
+    }]
+
+
 # ---------------------------------------------------------------- dashboard
 
 def status_badges(entity, kind):
@@ -505,6 +539,18 @@ def group_section(g):
     }
 
 
+def shedding_badges(kind, always):
+    """Load shedding on the hotel's line: red while it is on, else, if asked, the next window."""
+    now = "binary_sensor.zeco_load_shedding_now"
+    badges = [{"type": "entity", "entity": "sensor.zeco_load_shedding", "color": "red", "show_state": True,
+               "visibility": [{"condition": "state", "entity": now, "state": "on"}], **kind}]
+    if always:
+        badges.append({"type": "entity", "entity": "sensor.zeco_load_shedding", "color": "grey",
+                       "show_state": True,
+                       "visibility": [{"condition": "state", "entity": now, "state_not": "on"}], **kind})
+    return badges
+
+
 def grid_badges(kind):
     """The grid's power while it has some, else what is wrong: No power in red, lost lines in amber."""
     supply = "sensor.zeco_grid_supply"
@@ -528,7 +574,8 @@ def grid_section(grid):
         "column_span": 3,
         "cards": [
             {"type": "heading", "heading": grid.title, "icon": "mdi:transmission-tower",
-             "badges": grid_badges({"show_state": True})},
+             "badges": grid_badges({"show_state": True})
+                       + shedding_badges({"show_name": True, "name": "Load shedding"}, always=True)},
             {"type": "markdown", "grid_options": {"columns": "full"},
              "content": GRID_TABLE.replace("NODE", grid.node).replace("METER", slug(grid.title))
                                   .replace("LINES", repr(list(LINES)))},
@@ -604,6 +651,7 @@ def dashboard(groups, grid):
                           + [{"type": "entity", "entity": "sensor.plant_solar_power", "name": "Solar",
                               "show_name": True, "color": "amber"}]
                           + grid_badges({"show_name": True, "name": "Grid"})
+                          + shedding_badges({"show_name": True, "name": "Load shedding"}, always=False)
                           + [{"type": "entity", "entity": "sensor.plant_load", "name": "Inverters",
                               "show_name": True, "color": "blue"},
                              {"type": "entity", "entity": "sensor.plant_total_load", "name": "Total load",
@@ -724,7 +772,8 @@ def main():
     write(ROOT / "packages" / "solar.yaml",
           {"template": [{"sensor": sensors}] + [c(g) for g in groups for c in (battery_counter, solar_today)],
            "sensor": [s for g in groups for s in energy_sensors(g)],
-           "utility_meter": daily_meters(groups, grid)})
+           "utility_meter": daily_meters(groups, grid),
+           "rest": shedding(SHEDDING_LINE)})
     write_json(ROOT / "energy.json", energy_prefs(groups, grid))
     write(ROOT / "dashboards" / "solar.yaml", dashboard(groups, grid))
 
