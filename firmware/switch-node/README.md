@@ -9,6 +9,8 @@ Dingtian. Клеммы ATS подключаются так же, как у не�
 
 ![Схема: коробка узла переключения](../../hardware/switch-node-esp32.svg)
 
+English: [switch-node-esp32.en.svg](../../hardware/switch-node-esp32.en.svg)
+
 ## Что делает
 
 Каждая группа потребителей стоит на своём ATS: сеть или выход инверторов.

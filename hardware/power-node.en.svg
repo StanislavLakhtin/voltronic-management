@@ -1,0 +1,207 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 900" width="1100" height="900" font-family="Helvetica, Arial, sans-serif" font-size="13">
+  <!-- Grid measurement for the ATS controller: three PZEM-004T on the stabilizer outputs. See firmware/power-node/README.md. -->
+  <defs>
+    <style>
+      .box { fill: #fff; stroke: #333; stroke-width: 1.5; }
+      .pzem { fill: #fdf6e3; stroke: #333; stroke-width: 1.5; }
+      .esp { fill: #eef5ff; stroke: #333; stroke-width: 1.5; }
+      .L { stroke: #c0392b; stroke-width: 2.2; fill: none; }
+      .N { stroke: #2471a3; stroke-width: 2.2; fill: none; }
+      .CT { stroke: #d68910; stroke-width: 1.8; fill: none; stroke-dasharray: 6 4; }
+      .V33 { stroke: #1e8449; stroke-width: 1.8; fill: none; }
+      .GND { stroke: #222; stroke-width: 1.8; fill: none; }
+      .TXL { stroke: #7d3c98; stroke-width: 1.8; fill: none; }
+      .RXL { stroke: #a04000; stroke-width: 1.8; fill: none; }
+      .zone { fill: none; stroke: #999; stroke-width: 1.2; stroke-dasharray: 8 5; }
+      .title { font-size: 20px; font-weight: bold; }
+      .zonetitle { font-size: 14px; font-weight: bold; fill: #666; letter-spacing: 1px; }
+      .small { font-size: 11px; fill: #444; }
+      .bold { font-weight: bold; }
+      .note { font-size: 13px; fill: #222; }
+      .tiny { font-size: 10px; fill: #555; }
+    </style>
+  </defs>
+
+  <rect width="1100" height="900" fill="#fff"/>
+  <text x="550" y="34" text-anchor="middle" class="title">Grid measurement: three PZEM-004T on the stabilizer outputs</text>
+  <text x="550" y="56" text-anchor="middle" class="small">draft · everything marked [check] is to be confirmed on site</text>
+
+  <!-- zones -->
+  <rect x="20" y="80" width="510" height="660" class="zone"/>
+  <text x="275" y="102" text-anchor="middle" class="zonetitle">PANEL</text>
+  <rect x="550" y="80" width="250" height="660" class="zone"/>
+  <text x="675" y="102" text-anchor="middle" class="zonetitle">BOX · 230 V SECTION</text>
+  <rect x="810" y="80" width="270" height="660" class="zone"/>
+  <text x="945" y="102" text-anchor="middle" class="zonetitle">BOX · 3.3 V</text>
+
+  <!-- ===== row 1: r = 150 ===== -->
+  <g id="row1">
+    <rect x="40" y="140" width="120" height="140" class="box"/>
+    <text x="100" y="190" text-anchor="middle" class="bold">Stabilizer 1</text>
+    <text x="100" y="210" text-anchor="middle">phase L1</text>
+    <text x="150" y="166" text-anchor="end" class="small">L</text>
+    <text x="150" y="246" text-anchor="end" class="small">N</text>
+    <!-- L to ATS -->
+    <path d="M160 170 H390" class="L"/>
+    <rect x="390" y="140" width="120" height="50" class="box"/>
+    <text x="450" y="161" text-anchor="middle" class="bold">Group ATS</text>
+    <text x="450" y="179" text-anchor="middle">phase L1</text>
+    <!-- CT ring on the L cable -->
+    <circle cx="300" cy="170" r="12" stroke="#d68910" stroke-width="2.5" fill="none"/>
+    <text x="300" y="150" text-anchor="middle" class="small">CT</text>
+    <!-- tap through the breaker to PZEM L -->
+    <circle cx="200" cy="170" r="3.5" fill="#c0392b"/>
+    <path d="M200 170 V210 H230" class="L"/>
+    <rect x="230" y="200" width="44" height="20" class="box"/>
+    <text x="252" y="214" text-anchor="middle" class="small">1 A</text>
+    <path d="M274 210 H610" class="L"/>
+    <!-- N to PZEM and to the ATS -->
+    <path d="M160 250 H610" class="N"/>
+    <circle cx="450" cy="250" r="3.5" fill="#2471a3"/>
+    <path d="M450 250 V190" class="N"/>
+    <!-- CT leads -->
+    <path d="M300 182 V290 H610" class="CT"/>
+    <!-- PZEM -->
+    <rect x="610" y="140" width="170" height="160" class="pzem"/>
+    <text x="695" y="160" text-anchor="middle" class="bold">PZEM-004T #1</text>
+    <text x="695" y="178" text-anchor="middle" class="small">no address needed: 0xF8</text>
+    <text x="618" y="214" class="small">L</text>
+    <text x="618" y="254" class="small">N</text>
+    <text x="618" y="294" class="small">CT</text>
+    <text x="772" y="204" text-anchor="end" class="small">5V</text>
+    <text x="772" y="229" text-anchor="end" class="small">GND</text>
+    <text x="772" y="254" text-anchor="end" class="small">RX</text>
+    <text x="772" y="279" text-anchor="end" class="small">TX</text>
+    <path d="M780 200 H840" class="V33"/>
+    <path d="M780 225 H870" class="GND"/>
+    <path d="M780 250 H975" class="TXL"/>
+    <path d="M780 275 H975" class="RXL"/>
+    <circle cx="840" cy="200" r="3.5" fill="#1e8449"/>
+    <circle cx="870" cy="225" r="3.5" fill="#222"/>
+  </g>
+
+  <!-- ===== rows 2 and 3: the same drawing moved down ===== -->
+  <g transform="translate(0,200)">
+    <rect x="40" y="140" width="120" height="140" class="box"/>
+    <text x="100" y="190" text-anchor="middle" class="bold">Stabilizer 2</text>
+    <text x="100" y="210" text-anchor="middle">phase L2</text>
+    <text x="150" y="166" text-anchor="end" class="small">L</text>
+    <text x="150" y="246" text-anchor="end" class="small">N</text>
+    <path d="M160 170 H390" class="L"/>
+    <rect x="390" y="140" width="120" height="50" class="box"/>
+    <text x="450" y="161" text-anchor="middle" class="bold">Group ATS</text>
+    <text x="450" y="179" text-anchor="middle">phase L2</text>
+    <circle cx="300" cy="170" r="12" stroke="#d68910" stroke-width="2.5" fill="none"/>
+    <text x="300" y="150" text-anchor="middle" class="small">CT</text>
+    <circle cx="200" cy="170" r="3.5" fill="#c0392b"/>
+    <path d="M200 170 V210 H230" class="L"/>
+    <rect x="230" y="200" width="44" height="20" class="box"/>
+    <text x="252" y="214" text-anchor="middle" class="small">1 A</text>
+    <path d="M274 210 H610" class="L"/>
+    <path d="M160 250 H610" class="N"/>
+    <circle cx="450" cy="250" r="3.5" fill="#2471a3"/>
+    <path d="M450 250 V190" class="N"/>
+    <path d="M300 182 V290 H610" class="CT"/>
+    <rect x="610" y="140" width="170" height="160" class="pzem"/>
+    <text x="695" y="160" text-anchor="middle" class="bold">PZEM-004T #2</text>
+    <text x="695" y="178" text-anchor="middle" class="small">no address needed: 0xF8</text>
+    <text x="618" y="214" class="small">L</text>
+    <text x="618" y="254" class="small">N</text>
+    <text x="618" y="294" class="small">CT</text>
+    <text x="772" y="204" text-anchor="end" class="small">5V</text>
+    <text x="772" y="229" text-anchor="end" class="small">GND</text>
+    <text x="772" y="254" text-anchor="end" class="small">RX</text>
+    <text x="772" y="279" text-anchor="end" class="small">TX</text>
+    <path d="M780 200 H840" class="V33"/>
+    <path d="M780 225 H870" class="GND"/>
+    <path d="M780 250 H975" class="TXL"/>
+    <path d="M780 275 H975" class="RXL"/>
+    <circle cx="840" cy="200" r="3.5" fill="#1e8449"/>
+    <circle cx="870" cy="225" r="3.5" fill="#222"/>
+  </g>
+
+  <g transform="translate(0,400)">
+    <rect x="40" y="140" width="120" height="140" class="box"/>
+    <text x="100" y="190" text-anchor="middle" class="bold">Stabilizer 3</text>
+    <text x="100" y="210" text-anchor="middle">phase L3</text>
+    <text x="150" y="166" text-anchor="end" class="small">L</text>
+    <text x="150" y="246" text-anchor="end" class="small">N</text>
+    <path d="M160 170 H390" class="L"/>
+    <rect x="390" y="140" width="120" height="50" class="box"/>
+    <text x="450" y="161" text-anchor="middle" class="bold">Group ATS</text>
+    <text x="450" y="179" text-anchor="middle">phase L3</text>
+    <circle cx="300" cy="170" r="12" stroke="#d68910" stroke-width="2.5" fill="none"/>
+    <text x="300" y="150" text-anchor="middle" class="small">CT</text>
+    <circle cx="200" cy="170" r="3.5" fill="#c0392b"/>
+    <path d="M200 170 V210 H230" class="L"/>
+    <rect x="230" y="200" width="44" height="20" class="box"/>
+    <text x="252" y="214" text-anchor="middle" class="small">1 A</text>
+    <path d="M274 210 H610" class="L"/>
+    <path d="M160 250 H610" class="N"/>
+    <circle cx="450" cy="250" r="3.5" fill="#2471a3"/>
+    <path d="M450 250 V190" class="N"/>
+    <path d="M300 182 V290 H610" class="CT"/>
+    <rect x="610" y="140" width="170" height="160" class="pzem"/>
+    <text x="695" y="160" text-anchor="middle" class="bold">PZEM-004T #3</text>
+    <text x="695" y="178" text-anchor="middle" class="small">no address needed: 0xF8</text>
+    <text x="618" y="214" class="small">L</text>
+    <text x="618" y="254" class="small">N</text>
+    <text x="618" y="294" class="small">CT</text>
+    <text x="772" y="204" text-anchor="end" class="small">5V</text>
+    <text x="772" y="229" text-anchor="end" class="small">GND</text>
+    <text x="772" y="254" text-anchor="end" class="small">RX</text>
+    <text x="772" y="279" text-anchor="end" class="small">TX</text>
+    <path d="M780 200 H840" class="V33"/>
+    <path d="M780 225 H870" class="GND"/>
+    <path d="M780 250 H975" class="TXL"/>
+    <path d="M780 275 H975" class="RXL"/>
+    <circle cx="840" cy="200" r="3.5" fill="#1e8449"/>
+    <circle cx="870" cy="225" r="3.5" fill="#222"/>
+  </g>
+
+  <!-- ===== power of the TTL side: shared; data: a pair of wires per module ===== -->
+  <path d="M840 200 V600" class="V33"/>
+  <path d="M870 225 V625" class="GND"/>
+  <text x="840" y="190" text-anchor="middle" class="small">3V3</text>
+  <text x="870" y="190" text-anchor="middle" class="small">GND</text>
+
+  <!-- ESP32: one UART visits the three pairs in turn through the GPIO matrix -->
+  <rect x="975" y="180" width="100" height="520" class="esp"/>
+  <text x="1025" y="172" text-anchor="middle" class="bold">ESP32</text>
+  <text x="981" y="254" class="small">GPIO17 (TX)</text>
+  <text x="981" y="279" class="small">GPIO16 (RX)</text>
+  <text x="981" y="324" class="small">3V3</text>
+  <text x="981" y="349" class="small">GND</text>
+  <text x="981" y="454" class="small">GPIO25 (TX)</text>
+  <text x="981" y="479" class="small">GPIO34 (RX)</text>
+  <text x="981" y="654" class="small">GPIO26 (TX)</text>
+  <text x="981" y="679" class="small">GPIO35 (RX)</text>
+  <path d="M840 320 H975" class="V33"/>
+  <path d="M870 345 H975" class="GND"/>
+  <circle cx="840" cy="320" r="3.5" fill="#1e8449"/>
+  <circle cx="870" cy="345" r="3.5" fill="#222"/>
+  <text x="1025" y="540" text-anchor="middle" class="tiny">UART2 visits</text>
+  <text x="1025" y="554" text-anchor="middle" class="tiny">pairs in turn,</text>
+  <text x="1025" y="568" text-anchor="middle" class="tiny">Modbus RTU</text>
+  <text x="1025" y="582" text-anchor="middle" class="tiny">9600, 8N1</text>
+
+  <!-- legend -->
+  <g transform="translate(30,770)">
+    <path d="M0 0 H34" class="L"/><text x="42" y="4">phase 230 V</text>
+    <path d="M140 0 H174" class="N"/><text x="182" y="4">grid neutral</text>
+    <path d="M300 0 H334" class="CT"/><text x="342" y="4">CT wires</text>
+    <path d="M440 0 H474" class="V33"/><text x="482" y="4">3.3 V</text>
+    <path d="M540 0 H574" class="GND"/><text x="582" y="4">ESP32 ground</text>
+    <path d="M680 0 H714" class="TXL"/><text x="722" y="4">ESP32 TX → PZEM RX</text>
+    <path d="M870 0 H904" class="RXL"/><text x="912" y="4">PZEM TX → ESP32 RX</text>
+  </g>
+
+  <!-- notes -->
+  <g class="note">
+    <text x="30" y="806">• The 1 A breaker goes in the panel at the tap point: it protects the wire to the box, not the PZEM.</text>
+    <text x="30" y="826">• Neutral from the grid only, from the same stabilizer: grid and solar neutrals are separate.</text>
+    <text x="30" y="846">• Do not disconnect the CT wires from the PZEM while current flows in the cable. [check] whether the supplied CT is split-core.</text>
+    <text x="30" y="866">• No reply from a module = no voltage on its stabilizer: the PZEM measuring side is powered by what it measures.</text>
+    <text x="30" y="886">• Each PZEM has its own wire pair: no address needed (shared 0xF8), pull-up R9 (1 kΩ) stays on every module.</text>
+  </g>
+</svg>

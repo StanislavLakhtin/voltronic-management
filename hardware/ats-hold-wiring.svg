@@ -144,8 +144,8 @@
   <text class="small" x="872" y="424">COM–NC</text>
   <text class="small" x="840" y="494">замкнут, когда</text>
   <text class="small" x="840" y="508">ATS на ZECO</text>
-  <circle class="pin" cx="900" cy="290" r="5"/><text class="t" x="888" y="282">V+</text>
-  <circle class="pin" cx="945" cy="290" r="5"/><text class="t" x="935" y="282">V−</text>
+  <circle class="pin" cx="900" cy="290" r="5"/><text class="t" x="906" y="282">V+</text>
+  <circle class="pin" cx="945" cy="290" r="5"/><text class="t" x="951" y="282">V−</text>
   <path class="v12" d="M900 285 V250"/>
   <path class="v12" d="M945 285 V250"/>
   <rect class="box" x="840" y="210" width="140" height="40" rx="5"/>

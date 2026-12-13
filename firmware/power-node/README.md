@@ -10,6 +10,8 @@
 
 ![Схема: три PZEM-004T на выходах стабилизаторов](../../hardware/power-node.svg)
 
+English: [power-node.en.svg](../../hardware/power-node.en.svg)
+
 ## Что меряет
 
 По одному PZEM-004T на фазу **ввода в щит, до стабилизаторов**: так стоит
@@ -316,6 +318,8 @@ read -rsp 'Пароль homeassistant: ' P; echo; mosquitto_sub -h 127.0.0.1 -u 
 ## Стенд
 
 ![Схема стенда: три PZEM-004T и ESP32](../../hardware/power-node-bench.svg)
+
+English: [power-node-bench.en.svg](../../hardware/power-node-bench.en.svg)
 
 Цель — два числа: **как часто PZEM обновляет показания** и **через сколько
 он замолкает, когда пропадает напряжение**. Под них подбираются окна

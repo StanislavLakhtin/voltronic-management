@@ -8,6 +8,8 @@
 
 ![Схема: управление ATS одной группы через Dingtian](../../hardware/ats-hold-wiring.svg)
 
+English: [ats-hold-wiring.en.svg](../../hardware/ats-hold-wiring.en.svg)
+
 ## Что это
 
 Готовый сетевой блок в корпусе на DIN-рейку: 4 реле с контактами NC, COM, NO

@@ -1,0 +1,170 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1010" font-family="Helvetica, Arial, sans-serif" font-size="13">
+  <title>ATS control of one group via Dingtian: the ATS sees exactly one source, chosen by the relay</title>
+  <rect width="1000" height="1010" fill="#ffffff"/>
+  <style>
+    .box { fill: #fafafa; stroke: #444; stroke-width: 1.5; }
+    .ats { fill: #f3efe3; stroke: #444; stroke-width: 1.5; }
+    .dt  { fill: #eef3f8; stroke: #444; stroke-width: 1.5; }
+    .cs  { fill: #fff4e0; stroke: #444; stroke-width: 1.5; }
+    .ph  { stroke: #c62828; fill: none; }
+    .ne  { stroke: #1565c0; fill: none; }
+    .sig { stroke: #2e7d32; fill: none; stroke-width: 2; }
+    .v12 { stroke: #ef6c00; fill: none; stroke-width: 2; }
+    .power { stroke-width: 4; }
+    .ctl { stroke-width: 2; }
+    .new { stroke-dasharray: 7 4; }
+    .pin { fill: #fff; stroke: #222; stroke-width: 1.5; }
+    .dot { fill: #222; }
+    .t   { fill: #222; }
+    .small { font-size: 11px; fill: #444; }
+    .title { font-size: 15px; font-weight: bold; fill: #222; }
+    .warn { fill: #b71c1c; font-size: 12px; }
+  </style>
+
+  <!-- power sources and load: as they are -->
+  <rect class="box" x="30" y="60" width="210" height="90" rx="6"/>
+  <text class="title" x="45" y="85">SOLAR — source A</text>
+  <text class="small" x="45" y="103">its inverter group output</text>
+  <text class="small" x="45" y="117">(1, 2 or 3)</text>
+  <text class="t" x="215" y="99">L</text>
+  <text class="t" x="215" y="129">N</text>
+
+  <rect class="box" x="30" y="290" width="210" height="100" rx="6"/>
+  <text class="title" x="45" y="318">ATS group rooms</text>
+  <text class="small" x="45" y="336">ATS output</text>
+  <text class="t" x="215" y="339">L</text>
+  <text class="t" x="215" y="369">N</text>
+
+  <rect class="box" x="30" y="430" width="210" height="100" rx="6"/>
+  <text class="title" x="45" y="455">ZECO — source B</text>
+  <text class="small" x="45" y="473">phase L1, L2 or L3 after</text>
+  <text class="small" x="45" y="487">the stabilizer</text>
+  <text class="t" x="215" y="474">L</text>
+  <text class="t" x="215" y="504">N</text>
+
+  <path class="ph power" d="M240 95 H300 V200 H375"/>
+  <path class="ne power" d="M240 125 H315 V230 H375"/>
+  <path class="ph power" d="M240 335 H375"/>
+  <path class="ne power" d="M240 365 H375"/>
+  <path class="ph power" d="M240 470 H375"/>
+  <path class="ne power" d="M240 500 H375"/>
+
+  <!-- ATS body -->
+  <rect class="ats" x="380" y="110" width="300" height="480" rx="6"/>
+  <text class="title" x="440" y="178">Group ATS (2P, 63 A)</text>
+  <text class="small" x="440" y="196">Manual / Auto switch: set to Auto</text>
+
+  <circle class="pin" cx="380" cy="200" r="5"/><text class="small" x="390" y="224">A · R</text>
+  <circle class="pin" cx="380" cy="230" r="5"/><text class="small" x="390" y="248">A · N</text>
+  <circle class="pin" cx="380" cy="335" r="5"/><text class="small" x="390" y="324">output R</text>
+  <circle class="pin" cx="380" cy="365" r="5"/><text class="small" x="390" y="369">output N</text>
+  <circle class="pin" cx="380" cy="470" r="5"/><text class="small" x="390" y="462">B · R</text>
+  <circle class="pin" cx="380" cy="500" r="5"/><text class="small" x="390" y="504">B · N</text>
+
+  <path class="ph ctl" d="M385 200 H540 V290"/>
+  <path class="ph ctl" d="M385 470 H540 V380"/>
+  <path class="ph ctl" d="M385 335 H470"/>
+  <circle class="dot" cx="470" cy="335" r="3.5"/>
+  <line class="ph" stroke-width="3" x1="470" y1="335" x2="536" y2="378"/>
+  <circle class="pin" cx="540" cy="290" r="3.5"/><text class="small" x="548" y="294">A</text>
+  <circle class="pin" cx="540" cy="380" r="3.5"/><text class="small" x="548" y="384">B</text>
+  <text class="small" x="440" y="420">N switches too</text>
+  <rect x="575" y="250" width="95" height="120" fill="#fff" stroke="#888" stroke-dasharray="3 3"/>
+  <text class="small" x="582" y="270">built-in</text>
+  <text class="small" x="582" y="284">controller:</text>
+  <text class="small" x="582" y="304">sees A</text>
+  <text class="small" x="582" y="318">on AR · AN,</text>
+  <text class="small" x="582" y="338">sees B</text>
+  <text class="small" x="582" y="352">on BR · BN</text>
+
+  <!-- ATS control blocks -->
+  <text class="small" x="400" y="132">Source A connector</text>
+  <text class="small" x="400" y="575">Source B connector</text>
+  <g>
+    <circle class="pin" cx="420" cy="110" r="5"/><text class="t" x="410" y="152">NC</text>
+    <circle class="pin" cx="470" cy="110" r="5"/><text class="t" x="465" y="152">C</text>
+    <circle class="pin" cx="520" cy="110" r="5"/><text class="t" x="509" y="152">NO</text>
+    <circle class="pin" cx="570" cy="110" r="5"/><text class="t" x="559" y="152">AR</text>
+    <circle class="pin" cx="620" cy="110" r="5"/><text class="t" x="609" y="152">AN</text>
+  </g>
+  <g>
+    <circle class="pin" cx="420" cy="590" r="5"/><text class="t" x="410" y="556">NC</text>
+    <circle class="pin" cx="470" cy="590" r="5"/><text class="t" x="465" y="556">C</text>
+    <circle class="pin" cx="520" cy="590" r="5"/><text class="t" x="509" y="556">NO</text>
+    <circle class="pin" cx="570" cy="590" r="5"/><text class="t" x="559" y="556">BR</text>
+    <circle class="pin" cx="620" cy="590" r="5"/><text class="t" x="609" y="556">BN</text>
+  </g>
+
+  <!-- control source: solar phase 3, shared by every ATS -->
+  <rect class="cs" x="760" y="15" width="220" height="90" rx="6"/>
+  <text class="title" x="775" y="38">Control: phase 3</text>
+  <text class="small" x="775" y="56">SOLAR, inverter group 3 output,</text>
+  <text class="small" x="775" y="70">shared by all ATS</text>
+  <circle class="pin" cx="760" cy="45" r="5"/><text class="t" x="750" y="34">L</text>
+  <circle class="pin" cx="760" cy="85" r="5"/><text class="t" x="764" y="99">N</text>
+
+  <!-- phase 3 L: fuse, then to AR and, by a jumper at the ATS, to BR -->
+  <path class="ph ctl new" d="M755 45 H745"/>
+  <rect x="705" y="37" width="40" height="16" fill="#fff" stroke="#c62828" stroke-width="2"/>
+  <line x1="705" y1="45" x2="745" y2="45" stroke="#c62828" stroke-width="1"/>
+  <text class="small" x="700" y="28">F1 0.5 A</text>
+  <path class="ph ctl new" d="M705 45 H570 V105"/>
+  <circle class="dot" cx="690" cy="45" r="3.5"/>
+  <path class="ph ctl new" d="M690 45 V660 H570 V595"/>
+  <text class="small" x="580" y="677">jumper AR–BR</text>
+
+  <!-- phase 3 N to the relay's COM -->
+  <path class="ne ctl new" d="M755 85 H750 V360 H775"/>
+
+  <!-- relay NO to AN, relay NC to BN; hops where they pass the L wire -->
+  <path class="ne ctl new" d="M775 400 H720 V85 H696 A6 6 0 0 0 684 85 H620 V105"/>
+  <path class="ne ctl new" d="M775 440 H710 V630 H696 A6 6 0 0 0 684 630 H620 V595"/>
+
+  <!-- position contact of source B to the Dingtian input -->
+  <path class="sig new" d="M520 595 V700 H740 V490 H775"/>
+  <path class="sig new" d="M470 595 V715 H760 V520 H775"/>
+
+  <!-- Dingtian -->
+  <rect class="dt" x="780" y="290" width="200" height="270" rx="6"/>
+  <text class="title" x="795" y="318">Dingtian DTWONDER</text>
+  <text class="small" x="795" y="335">4 relays, 4 inputs, Wi-Fi</text>
+  <circle class="pin" cx="780" cy="360" r="5"/><text class="t" x="790" y="364">COM</text>
+  <circle class="pin" cx="780" cy="400" r="5"/><text class="t" x="790" y="404">NO</text>
+  <circle class="pin" cx="780" cy="440" r="5"/><text class="t" x="790" y="444">NC</text>
+  <circle class="pin" cx="780" cy="490" r="5"/><text class="t" x="790" y="494">I1</text>
+  <circle class="pin" cx="780" cy="520" r="5"/><text class="t" x="790" y="524">GND</text>
+  <!-- relay R1 drawn without current: COM to NC closed -->
+  <line x1="826" y1="360" x2="850" y2="360" stroke="#222" stroke-width="1.5"/>
+  <line x1="826" y1="400" x2="840" y2="400" stroke="#222" stroke-width="1.5"/>
+  <line x1="826" y1="440" x2="858" y2="440" stroke="#222" stroke-width="1.5"/>
+  <circle class="dot" cx="850" cy="360" r="3"/>
+  <line x1="850" y1="360" x2="858" y2="437" stroke="#222" stroke-width="2.5"/>
+  <text class="small" x="872" y="396">relay R1</text>
+  <text class="small" x="872" y="410">released:</text>
+  <text class="small" x="872" y="424">COM–NC</text>
+  <text class="small" x="840" y="494">closed when</text>
+  <text class="small" x="840" y="508">ATS is on ZECO</text>
+  <circle class="pin" cx="900" cy="290" r="5"/><text class="t" x="906" y="282">V+</text>
+  <circle class="pin" cx="945" cy="290" r="5"/><text class="t" x="951" y="282">V−</text>
+  <path class="v12" d="M900 285 V250"/>
+  <path class="v12" d="M945 285 V250"/>
+  <rect class="box" x="840" y="210" width="140" height="40" rx="5"/>
+  <text class="small" x="850" y="234">backed-up 12 V bus</text>
+  <text class="small" x="800" y="190">Wi-Fi → broker 192.168.6.40</text>
+
+  <!-- notes -->
+  <text class="warn" x="30" y="752">Nothing else connects to AR AN BR BN: remove the old wires from power terminals A and B.</text>
+  <text class="warn" x="30" y="770">Wires from phase 3 and to the relay carry 230 V: 230 V cable, a separate F1 for each ATS, mains zone in the Dingtian box.</text>
+
+  <text class="title" x="30" y="802">How it works</text>
+  <text class="t" x="30" y="824">Relay R1 released (COM–NC): phase 3 neutral on BN, the ATS sees only B and stays on ZECO. Same if Dingtian is unpowered or the hold expires.</text>
+  <text class="t" x="30" y="844">Command “hold on solar for N seconds” (COM–NO): neutral on AN, the ATS sees only A and switches to SOLAR.</text>
+  <text class="t" x="30" y="864">Both “sources” come from the same phase 3; the real ZECO and SOLAR do not reach the control inputs, so their dips do not switch the ATS.</text>
+  <text class="t" x="30" y="884">Phase 3 lost: the controller is unpowered and the ATS stays where it was; switch it by hand (Manual).</text>
+  <text class="t" x="30" y="904">I1 is the C–NO position contact of the Source B connector <tspan class="warn">[check with a meter]</tspan>.</text>
+
+  <text class="warn" x="30" y="932">Check on one ATS first: AR AN BR BN not connected to power terminals; AN and BN not joined inside; relay on: SOLAR, off: ZECO.</text>
+
+  <text class="small" x="30" y="968">Solid: as now, dashed: new. Red: phase, blue: neutral, green: signal, orange: 12 V.</text>
+  <text class="small" x="30" y="984">A crossing without a dot or with a hop is not connected. Neutral inside the ATS is not drawn: it switches the same way as the phase.</text>
+</svg>
