@@ -3,9 +3,23 @@
 # Loads default set of integrations. Do not remove.
 default_config:
 
-# Load frontend themes from the themes folder
+# Load frontend themes from the themes folder: Material You from the Marketplace,
+# and Solar tables, written by tools/ha_config.py for the dashboard's tables.
+# Material You Utilities, also from the Marketplace, restyles Home Assistant's own
+# elements to Material Design 3 and must load before them, so it is a frontend
+# module here and not a dashboard resource; the panel loads the same file, which
+# the browser then runs once.
 frontend:
   themes: !include_dir_merge_named themes
+  extra_module_url:
+    - /local/community/material-you-utilities/material-you-utilities.min.js
+
+panel_custom:
+  - name: material-you-panel
+    url_path: material-you-configuration
+    sidebar_title: Material You Utilities
+    sidebar_icon: mdi:material-design
+    module_url: /local/community/material-you-utilities/material-you-utilities.min.js
 
 automation: !include automations.yaml
 script: !include scripts.yaml
