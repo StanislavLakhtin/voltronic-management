@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 1060" width="1400" height="1060" font-family="Helvetica, Arial, sans-serif" font-size="13">
-  <!-- ATS control box: ESP32, the repeating block for 4 groups, ATS terminals, power. See firmware/switch-node/README.md. -->
+  <!-- ATS control box: ESP32, the repeating block for 8 groups, ATS terminals, power. See firmware/switch-node/README.md. -->
   <defs>
     <style>
       .box { fill: #fff; stroke: #333; stroke-width: 1.5; }
@@ -39,8 +39,8 @@
   </defs>
 
   <rect width="1400" height="1060" fill="#fff"/>
-  <text x="700" y="34" text-anchor="middle" class="title">Коробка управления ATS: ESP32, блок на 4 группы, клеммы ATS, питание</text>
-  <text x="700" y="56" text-anchor="middle" class="small">черновик · всё, что помечено [проверить], уточняется по фото клемм ATS</text>
+  <text x="700" y="34" text-anchor="middle" class="title">Коробка управления ATS: ESP32, блок на 8 групп, клеммы ATS, питание</text>
+  <text x="700" y="56" text-anchor="middle" class="small">черновик · клеммы ATS — как у Dingtian, hardware/ats-hold-wiring.svg · [проверить] на одном ATS до монтажа</text>
 
   <!-- ================= ESP32 ================= -->
   <rect x="90" y="260" width="160" height="300" class="chip"/>
@@ -89,7 +89,7 @@
 
   <!-- ================= block 1 ================= -->
   <rect x="300" y="150" width="690" height="490" class="zone"/>
-  <text x="645" y="172" text-anchor="middle" class="zonetitle">БЛОК 1 ИЗ N · ГРУППЫ 1–4 · ОДИНАКОВЫЙ ДЛЯ ВСЕХ БЛОКОВ</text>
+  <text x="645" y="172" text-anchor="middle" class="zonetitle">БЛОК 1 ИЗ N · ГРУППЫ 1–8 · ОДИНАКОВЫЙ ДЛЯ ВСЕХ БЛОКОВ</text>
 
   <!-- MCP23017 -->
   <rect x="330" y="230" width="140" height="300" class="chip"/>
@@ -142,7 +142,7 @@
   <use href="#gnd" x="715" y="392"/>
   <text x="835" y="340" text-anchor="middle" class="tiny">перемычка JD-VCC на месте</text>
   <text x="835" y="354" text-anchor="middle" class="tiny">«0» на IN = реле включено</text>
-  <text x="922" y="296" text-anchor="end" class="small">COM, NO</text>
+  <text x="922" y="296" text-anchor="end" class="small">COM, NO, NC</text>
   <text x="922" y="309" text-anchor="end" class="small">× 8</text>
 
   <!-- PC817 module -->
@@ -163,7 +163,7 @@
   <path d="M930 550 H960 V562" class="P12"/>
   <use href="#gnd12" x="960" y="562"/>
 
-  <text x="645" y="606" text-anchor="middle" class="tiny">Порт A: биты 0–3 — положение групп 1–2, биты 4–7 — удержание и отключение групп 1–2. Порт B — то же для групп 3–4.</text>
+  <text x="645" y="606" text-anchor="middle" class="tiny">Порт A: биты 0–3 — положение групп 1–4, биты 4–7 — удержание групп 1–4. Порт B — то же для групп 5–8.</text>
   <text x="645" y="622" text-anchor="middle" class="tiny">После снятия RESET прошивка сначала пишет 0 в регистр выходов, потом делает старшие биты выходами.</text>
 
   <!-- relay contacts and loop inputs → ribbon cable -->
@@ -176,7 +176,7 @@
 
   <!-- ================= ribbon cable ================= -->
   <rect x="1010" y="230" width="26" height="380" fill="#ddd" stroke="#333" stroke-width="1.2"/>
-  <text x="1023" y="420" text-anchor="middle" class="small" transform="rotate(-90 1023 420)">шлейф ≥ 20 жил, в щит</text>
+  <text x="1023" y="420" text-anchor="middle" class="small" transform="rotate(-90 1023 420)">кабель на 230 В, ≥ 20 жил, в щит</text>
 
   <!-- ================= ATS of group 1 ================= -->
   <rect x="1180" y="230" width="200" height="270" class="ats"/>
@@ -187,51 +187,45 @@
     <path d="M1036 262 H1180"/>
     <path d="M1036 290 H1180"/>
     <path d="M1036 318 H1180"/>
-    <path d="M1036 346 H1180"/>
   </g>
   <path d="M1036 396 H1180" class="P12"/>
   <path d="M1036 424 H1180" class="w"/>
-  <path d="M1036 456 H1180" class="P12"/>
-  <path d="M1036 484 H1180" class="w"/>
 
-  <text x="1044" y="258" class="tiny">реле 1 COM (удержание)</text>
-  <text x="1044" y="286" class="tiny">реле 1 NO</text>
-  <text x="1044" y="314" class="tiny">реле 2 COM (отключение)</text>
-  <text x="1044" y="342" class="tiny">реле 2 NO</text>
+  <text x="1044" y="258" class="tiny">реле 1 NO</text>
+  <text x="1044" y="286" class="tiny">реле 1 NC</text>
+  <text x="1044" y="314" class="tiny">фаза 3, L, через F1 0,5 А</text>
+  <text x="1044" y="346" class="tiny">COM всех реле — ноль фазы 3,</text>
+  <text x="1044" y="358" class="tiny">в коробке</text>
   <text x="1044" y="392" class="net12">+12 В петель</text>
   <text x="1044" y="420" class="tiny">→ PC817 IN+1</text>
-  <text x="1044" y="452" class="net12">+12 В петель</text>
-  <text x="1044" y="480" class="tiny">→ PC817 IN+2</text>
 
-  <text x="1188" y="266" class="small">COM управления</text>
-  <text x="1188" y="294" class="small">«принудительно II» (солнце)</text>
-  <text x="1188" y="322" class="small">COM управления</text>
-  <text x="1188" y="350" class="small">«принудительно 0»</text>
-  <text x="1188" y="400" class="small">контакт «I включён»</text>
+  <text x="1188" y="266" class="small">AN (разъём Source A)</text>
+  <text x="1188" y="294" class="small">BN (разъём Source B)</text>
+  <text x="1188" y="322" class="small">AR и BR, перемычкой</text>
+  <text x="1188" y="400" class="small">Source B: C</text>
   <path d="M1360 396 V424" stroke="#333" stroke-width="1.6" fill="none"/>
   <path d="M1352 404 L1368 416" stroke="#333" stroke-width="1.6"/>
-  <text x="1188" y="428" class="small">(второй вывод)</text>
-  <text x="1188" y="460" class="small">контакт «II включён»</text>
-  <path d="M1360 456 V484" stroke="#333" stroke-width="1.6" fill="none"/>
-  <path d="M1352 464 L1368 476" stroke="#333" stroke-width="1.6"/>
-  <text x="1188" y="488" class="small">(второй вывод)</text>
+  <text x="1188" y="428" class="small">Source B: NO [проверить]</text>
+  <text x="1188" y="462" class="tiny">реле без тока: ATS видит</text>
+  <text x="1188" y="476" class="tiny">только B — ZECO; под командой</text>
+  <text x="1188" y="490" class="tiny">только A — SOLAR</text>
 
   <rect x="1180" y="520" width="200" height="56" class="ats"/>
-  <text x="1280" y="543" text-anchor="middle" class="small">ATS групп 2–4: так же,</text>
-  <text x="1280" y="561" text-anchor="middle" class="small">реле 3–8, PC817 IN+3–8</text>
+  <text x="1280" y="543" text-anchor="middle" class="small">ATS групп 2–8: так же,</text>
+  <text x="1280" y="561" text-anchor="middle" class="small">реле 2–8, PC817 IN+2–8</text>
   <path d="M1036 548 H1180" class="bus"/>
 
   <!-- ================= blocks 2…N ================= -->
   <rect x="300" y="670" width="690" height="44" class="zone"/>
-  <text x="645" y="697" text-anchor="middle" class="small">Блок 2: MCP23017 0x21, группы 5–8 — как блок 1</text>
+  <text x="645" y="697" text-anchor="middle" class="small">Блок 2: MCP23017 0x21, группы 9–16 — как блок 1</text>
   <path d="M285 692 H300" class="bundle"/>
   <rect x="300" y="730" width="690" height="44" class="zone"/>
-  <text x="645" y="757" text-anchor="middle" class="small">… блок N: MCP23017 до 0x27 (до 8 блоков, 32 группы на одну ESP32)</text>
+  <text x="645" y="757" text-anchor="middle" class="small">… блок N: MCP23017 до 0x27 (до 8 блоков, 64 группы на одну ESP32)</text>
   <path d="M285 752 H300" class="bundle"/>
   <text x="150" y="700" text-anchor="middle" class="tiny">общие для всех блоков:</text>
   <text x="150" y="714" text-anchor="middle" class="tiny">3V3, GND, SDA, SCL, RESET</text>
-  <text x="150" y="728" text-anchor="middle" class="tiny">ближняя щитовая — 2 блока,</text>
-  <text x="150" y="742" text-anchor="middle" class="tiny">дальняя — 3 блока</text>
+  <text x="150" y="728" text-anchor="middle" class="tiny">ближняя щитовая — 1 блок,</text>
+  <text x="150" y="742" text-anchor="middle" class="tiny">дальняя — 2 блока</text>
 
   <!-- ================= power ================= -->
   <rect x="20" y="800" width="1360" height="150" class="zone"/>
@@ -279,6 +273,6 @@
     <path d="M770 0 H800" class="bus"/><text x="806" y="4" class="small">жгут, число = жил</text>
     <path d="M930 0 H960" class="bundle"/><text x="966" y="4" class="small">к другим блокам</text>
   </g>
-  <text x="30" y="1020" class="note">Главное правило: реле без тока = ATS в своём автоматическом режиме. Пропало питание, завис ESP32, сломался расширитель — щит работает как без нас.</text>
+  <text x="30" y="1020" class="note">Главное правило: реле без тока = группа на ZECO. Пропало питание, завис ESP32, сломался расширитель — все группы уходят на ZECO.</text>
   <text x="30" y="1042" class="note">Пока GPIO27 отпущен, резистор 10 кОм держит все MCP23017 в сбросе: их выводы — входы, ULN2803 закрыт, реле отпущены.</text>
 </svg>

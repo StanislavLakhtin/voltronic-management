@@ -1,0 +1,170 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1010" font-family="Helvetica, Arial, sans-serif" font-size="13">
+  <title>Управление ATS одной группы через Dingtian: ATS видит ровно один источник, выбранный реле</title>
+  <rect width="1000" height="1010" fill="#ffffff"/>
+  <style>
+    .box { fill: #fafafa; stroke: #444; stroke-width: 1.5; }
+    .ats { fill: #f3efe3; stroke: #444; stroke-width: 1.5; }
+    .dt  { fill: #eef3f8; stroke: #444; stroke-width: 1.5; }
+    .cs  { fill: #fff4e0; stroke: #444; stroke-width: 1.5; }
+    .ph  { stroke: #c62828; fill: none; }
+    .ne  { stroke: #1565c0; fill: none; }
+    .sig { stroke: #2e7d32; fill: none; stroke-width: 2; }
+    .v12 { stroke: #ef6c00; fill: none; stroke-width: 2; }
+    .power { stroke-width: 4; }
+    .ctl { stroke-width: 2; }
+    .new { stroke-dasharray: 7 4; }
+    .pin { fill: #fff; stroke: #222; stroke-width: 1.5; }
+    .dot { fill: #222; }
+    .t   { fill: #222; }
+    .small { font-size: 11px; fill: #444; }
+    .title { font-size: 15px; font-weight: bold; fill: #222; }
+    .warn { fill: #b71c1c; font-size: 12px; }
+  </style>
+
+  <!-- power sources and load: as they are -->
+  <rect class="box" x="30" y="60" width="210" height="90" rx="6"/>
+  <text class="title" x="45" y="85">SOLAR — источник A</text>
+  <text class="small" x="45" y="103">выход инверторов своей группы</text>
+  <text class="small" x="45" y="117">(1, 2 или 3)</text>
+  <text class="t" x="215" y="99">L</text>
+  <text class="t" x="215" y="129">N</text>
+
+  <rect class="box" x="30" y="290" width="210" height="100" rx="6"/>
+  <text class="title" x="45" y="318">Комнаты группы ATS</text>
+  <text class="small" x="45" y="336">выход ATS</text>
+  <text class="t" x="215" y="339">L</text>
+  <text class="t" x="215" y="369">N</text>
+
+  <rect class="box" x="30" y="430" width="210" height="100" rx="6"/>
+  <text class="title" x="45" y="455">ZECO — источник B</text>
+  <text class="small" x="45" y="473">фаза L1, L2 или L3 после</text>
+  <text class="small" x="45" y="487">стабилизатора</text>
+  <text class="t" x="215" y="474">L</text>
+  <text class="t" x="215" y="504">N</text>
+
+  <path class="ph power" d="M240 95 H300 V200 H375"/>
+  <path class="ne power" d="M240 125 H315 V230 H375"/>
+  <path class="ph power" d="M240 335 H375"/>
+  <path class="ne power" d="M240 365 H375"/>
+  <path class="ph power" d="M240 470 H375"/>
+  <path class="ne power" d="M240 500 H375"/>
+
+  <!-- ATS body -->
+  <rect class="ats" x="380" y="110" width="300" height="480" rx="6"/>
+  <text class="title" x="440" y="178">ATS группы (2P, 63 A)</text>
+  <text class="small" x="440" y="196">переключатель Manual / Auto — в Auto</text>
+
+  <circle class="pin" cx="380" cy="200" r="5"/><text class="small" x="390" y="224">A · R</text>
+  <circle class="pin" cx="380" cy="230" r="5"/><text class="small" x="390" y="248">A · N</text>
+  <circle class="pin" cx="380" cy="335" r="5"/><text class="small" x="390" y="324">выход R</text>
+  <circle class="pin" cx="380" cy="365" r="5"/><text class="small" x="390" y="369">выход N</text>
+  <circle class="pin" cx="380" cy="470" r="5"/><text class="small" x="390" y="462">B · R</text>
+  <circle class="pin" cx="380" cy="500" r="5"/><text class="small" x="390" y="504">B · N</text>
+
+  <path class="ph ctl" d="M385 200 H540 V290"/>
+  <path class="ph ctl" d="M385 470 H540 V380"/>
+  <path class="ph ctl" d="M385 335 H470"/>
+  <circle class="dot" cx="470" cy="335" r="3.5"/>
+  <line class="ph" stroke-width="3" x1="470" y1="335" x2="536" y2="378"/>
+  <circle class="pin" cx="540" cy="290" r="3.5"/><text class="small" x="548" y="294">A</text>
+  <circle class="pin" cx="540" cy="380" r="3.5"/><text class="small" x="548" y="384">B</text>
+  <text class="small" x="440" y="420">N переключается так же</text>
+  <rect x="575" y="250" width="95" height="120" fill="#fff" stroke="#888" stroke-dasharray="3 3"/>
+  <text class="small" x="582" y="270">блок</text>
+  <text class="small" x="582" y="284">управления:</text>
+  <text class="small" x="582" y="304">видит A</text>
+  <text class="small" x="582" y="318">по AR · AN,</text>
+  <text class="small" x="582" y="338">видит B</text>
+  <text class="small" x="582" y="352">по BR · BN</text>
+
+  <!-- ATS control blocks -->
+  <text class="small" x="400" y="132">разъём Source A</text>
+  <text class="small" x="400" y="575">разъём Source B</text>
+  <g>
+    <circle class="pin" cx="420" cy="110" r="5"/><text class="t" x="410" y="152">NC</text>
+    <circle class="pin" cx="470" cy="110" r="5"/><text class="t" x="465" y="152">C</text>
+    <circle class="pin" cx="520" cy="110" r="5"/><text class="t" x="509" y="152">NO</text>
+    <circle class="pin" cx="570" cy="110" r="5"/><text class="t" x="559" y="152">AR</text>
+    <circle class="pin" cx="620" cy="110" r="5"/><text class="t" x="609" y="152">AN</text>
+  </g>
+  <g>
+    <circle class="pin" cx="420" cy="590" r="5"/><text class="t" x="410" y="556">NC</text>
+    <circle class="pin" cx="470" cy="590" r="5"/><text class="t" x="465" y="556">C</text>
+    <circle class="pin" cx="520" cy="590" r="5"/><text class="t" x="509" y="556">NO</text>
+    <circle class="pin" cx="570" cy="590" r="5"/><text class="t" x="559" y="556">BR</text>
+    <circle class="pin" cx="620" cy="590" r="5"/><text class="t" x="609" y="556">BN</text>
+  </g>
+
+  <!-- control source: solar phase 3, shared by every ATS -->
+  <rect class="cs" x="760" y="15" width="220" height="90" rx="6"/>
+  <text class="title" x="775" y="38">Управление: фаза 3</text>
+  <text class="small" x="775" y="56">SOLAR, выход группы инверторов 3,</text>
+  <text class="small" x="775" y="70">общий для всех ATS</text>
+  <circle class="pin" cx="760" cy="45" r="5"/><text class="t" x="750" y="34">L</text>
+  <circle class="pin" cx="760" cy="85" r="5"/><text class="t" x="764" y="99">N</text>
+
+  <!-- phase 3 L: fuse, then to AR and, by a jumper at the ATS, to BR -->
+  <path class="ph ctl new" d="M755 45 H745"/>
+  <rect x="705" y="37" width="40" height="16" fill="#fff" stroke="#c62828" stroke-width="2"/>
+  <line x1="705" y1="45" x2="745" y2="45" stroke="#c62828" stroke-width="1"/>
+  <text class="small" x="700" y="28">F1 0,5 А</text>
+  <path class="ph ctl new" d="M705 45 H570 V105"/>
+  <circle class="dot" cx="690" cy="45" r="3.5"/>
+  <path class="ph ctl new" d="M690 45 V660 H570 V595"/>
+  <text class="small" x="580" y="677">перемычка AR–BR</text>
+
+  <!-- phase 3 N to the relay's COM -->
+  <path class="ne ctl new" d="M755 85 H750 V360 H775"/>
+
+  <!-- relay NO to AN, relay NC to BN; hops where they pass the L wire -->
+  <path class="ne ctl new" d="M775 400 H720 V85 H696 A6 6 0 0 0 684 85 H620 V105"/>
+  <path class="ne ctl new" d="M775 440 H710 V630 H696 A6 6 0 0 0 684 630 H620 V595"/>
+
+  <!-- position contact of source B to the Dingtian input -->
+  <path class="sig new" d="M520 595 V700 H740 V490 H775"/>
+  <path class="sig new" d="M470 595 V715 H760 V520 H775"/>
+
+  <!-- Dingtian -->
+  <rect class="dt" x="780" y="290" width="200" height="270" rx="6"/>
+  <text class="title" x="795" y="318">Dingtian DTWONDER</text>
+  <text class="small" x="795" y="335">4 реле, 4 входа, Wi-Fi</text>
+  <circle class="pin" cx="780" cy="360" r="5"/><text class="t" x="790" y="364">COM</text>
+  <circle class="pin" cx="780" cy="400" r="5"/><text class="t" x="790" y="404">NO</text>
+  <circle class="pin" cx="780" cy="440" r="5"/><text class="t" x="790" y="444">NC</text>
+  <circle class="pin" cx="780" cy="490" r="5"/><text class="t" x="790" y="494">I1</text>
+  <circle class="pin" cx="780" cy="520" r="5"/><text class="t" x="790" y="524">GND</text>
+  <!-- relay R1 drawn without current: COM to NC closed -->
+  <line x1="826" y1="360" x2="850" y2="360" stroke="#222" stroke-width="1.5"/>
+  <line x1="826" y1="400" x2="840" y2="400" stroke="#222" stroke-width="1.5"/>
+  <line x1="826" y1="440" x2="858" y2="440" stroke="#222" stroke-width="1.5"/>
+  <circle class="dot" cx="850" cy="360" r="3"/>
+  <line x1="850" y1="360" x2="858" y2="437" stroke="#222" stroke-width="2.5"/>
+  <text class="small" x="872" y="396">реле R1</text>
+  <text class="small" x="872" y="410">без тока:</text>
+  <text class="small" x="872" y="424">COM–NC</text>
+  <text class="small" x="840" y="494">замкнут, когда</text>
+  <text class="small" x="840" y="508">ATS на ZECO</text>
+  <circle class="pin" cx="900" cy="290" r="5"/><text class="t" x="888" y="282">V+</text>
+  <circle class="pin" cx="945" cy="290" r="5"/><text class="t" x="935" y="282">V−</text>
+  <path class="v12" d="M900 285 V250"/>
+  <path class="v12" d="M945 285 V250"/>
+  <rect class="box" x="840" y="210" width="140" height="40" rx="5"/>
+  <text class="small" x="850" y="234">шина 12 В с резервом</text>
+  <text class="small" x="800" y="190">Wi-Fi → брокер 192.168.6.40</text>
+
+  <!-- notes -->
+  <text class="warn" x="30" y="752">К AR AN BR BN больше ничего не подходит: старые провода от силовых клемм A и B снять.</text>
+  <text class="warn" x="30" y="770">Провода от фазы 3 и к реле — под 230 В: сетевой кабель, свой F1 на каждый ATS, сетевая зона в коробке Dingtian.</text>
+
+  <text class="title" x="30" y="802">Как это работает</text>
+  <text class="t" x="30" y="824">Реле R1 без тока (COM–NC): ноль фазы 3 на BN — ATS видит только B и стоит на ZECO. Так же без питания блока и по сроку команды.</text>
+  <text class="t" x="30" y="844">Команда «держать на солнце N секунд» (COM–NO): ноль на AN — ATS видит только A и переходит на SOLAR.</text>
+  <text class="t" x="30" y="864">Оба «источника» сделаны из одной фазы 3, а настоящие ZECO и SOLAR к управлению не подходят: их провалы ATS не переключают.</text>
+  <text class="t" x="30" y="884">Пропала фаза 3: блок управления без питания, ATS стоит, где был, — переключить рукой (Manual).</text>
+  <text class="t" x="30" y="904">I1 — контакт положения C–NO разъёма Source B <tspan class="warn">[проверить прозвонкой]</tspan>.</text>
+
+  <text class="warn" x="30" y="932">До монтажа на одном ATS: AR AN BR BN не звонятся с силовыми клеммами; AN и BN не соединены внутри; реле включено — SOLAR, выключено — ZECO.</text>
+
+  <text class="small" x="30" y="968">Сплошная — как сейчас, пунктир — новое. Красный — фаза, синий — ноль, зелёный — сигнал, оранжевый — 12 В.</text>
+  <text class="small" x="30" y="984">Пересечение без точки или с дужкой — не соединено. Ноль внутри ATS не нарисован: он переключается так же, как фаза.</text>
+</svg>
