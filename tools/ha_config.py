@@ -31,7 +31,8 @@ LINES = ("l1", "l2", "l3")
 # Planned load shedding on the hotel's ZECO line. Zanzibar Power Planner, a community
 # project and not ZECO's own, reads it from ZECO's WhatsApp groups; its page draws itself
 # from this JSON, asked here once every 5 minutes, and nothing else of the site is called.
-SHEDDING_URL = "https://www.zanzibarpowerplanning.com/api/status"
+SHEDDING_PAGE = "https://www.zanzibarpowerplanning.com/"
+SHEDDING_URL = SHEDDING_PAGE + "api/status"
 SHEDDING_LINE = "jendele"   # Jendele (Chwaka) line
 
 # The battery of each group, the same in all three. The forecast counts down to
@@ -504,6 +505,26 @@ def energy_section(groups, grid):
     }
 
 
+# Load shedding on the hotel's line, across the page: red while it is on, amber while the next
+# window is less than 12 hours off, blue when nothing is near; with how long is left and a link
+# to the site, which says it is a community reading of ZECO's groups and not ZECO's own word.
+SHEDDING_BANNER = """\
+{%- from 'solar.jinja' import duration %}
+{%- set on = is_state('binary_sensor.zeco_load_shedding_now', 'on') %}
+{%- set start = states('sensor.zeco_load_shedding_starts') | as_datetime(none) %}
+{%- set end = states('sensor.zeco_load_shedding_ends') | as_datetime(none) %}
+{%- set hours = (start - now()).total_seconds() / 3600 if start else none %}
+<ha-alert alert-type="{{ 'error' if on else 'warning' if hours is not none and hours < 12 else 'info' }}" title="Load shedding · LINE">
+{%- if has_value('sensor.zeco_load_shedding') %}
+<b>{{ states('sensor.zeco_load_shedding') }}</b>
+{%- if on and end and end > now() %} · power back in {{ duration((end - now()).total_seconds() / 3600) }}
+{%- elif not on and hours is not none %} · in {{ duration(hours) }}{% endif %}
+{%- else %}<b>No news from the schedule site</b>{% endif %}<br>
+<a href="PAGE" target="_blank" rel="noopener noreferrer">Open the schedule on Zanzibar Power Planner</a>
+<sub> · a community reading of ZECO's WhatsApp groups, not ZECO's own</sub>
+</ha-alert>"""
+
+
 # One box per group, one line per complaint, alarms in bold: compact even when many inverters complain.
 ALERTS = """\
 {%- for g in (state_attr('sensor.plant_status', 'issues') or []) | groupby('group') %}
@@ -539,16 +560,17 @@ def group_section(g):
     }
 
 
-def shedding_badges(kind, always):
-    """Load shedding on the hotel's line: red while it is on, else, if asked, the next window."""
-    now = "binary_sensor.zeco_load_shedding_now"
-    badges = [{"type": "entity", "entity": "sensor.zeco_load_shedding", "color": "red", "show_state": True,
-               "visibility": [{"condition": "state", "entity": now, "state": "on"}], **kind}]
-    if always:
-        badges.append({"type": "entity", "entity": "sensor.zeco_load_shedding", "color": "grey",
-                       "show_state": True,
-                       "visibility": [{"condition": "state", "entity": now, "state_not": "on"}], **kind})
-    return badges
+def shedding_on(card, on):
+    """The card shown only while the hotel's line is off, or only while it is not."""
+    return {**card, "visibility": [{"condition": "state", "entity": "binary_sensor.zeco_load_shedding_now",
+                                    ("state" if on else "state_not"): "on"}]}
+
+
+def shedding_badges():
+    """Load shedding on the hotel's line, named, always: red while it is on, else grey with the next window."""
+    badge = {"type": "entity", "entity": "sensor.zeco_load_shedding", "name": "Load shedding",
+             "show_name": True, "show_state": True, "tap_action": {"action": "url", "url_path": SHEDDING_PAGE}}
+    return [shedding_on({**badge, "color": "red"}, True), shedding_on({**badge, "color": "grey"}, False)]
 
 
 def grid_badges(kind):
@@ -574,8 +596,7 @@ def grid_section(grid):
         "column_span": 3,
         "cards": [
             {"type": "heading", "heading": grid.title, "icon": "mdi:transmission-tower",
-             "badges": grid_badges({"show_state": True})
-                       + shedding_badges({"show_name": True, "name": "Load shedding"}, always=True)},
+             "badges": grid_badges({"show_state": True})},
             {"type": "markdown", "grid_options": {"columns": "full"},
              "content": GRID_TABLE.replace("NODE", grid.node).replace("METER", slug(grid.title))
                                   .replace("LINES", repr(list(LINES)))},
@@ -651,12 +672,17 @@ def dashboard(groups, grid):
                           + [{"type": "entity", "entity": "sensor.plant_solar_power", "name": "Solar",
                               "show_name": True, "color": "amber"}]
                           + grid_badges({"show_name": True, "name": "Grid"})
-                          + shedding_badges({"show_name": True, "name": "Load shedding"}, always=False)
+                          + shedding_badges()
                           + [{"type": "entity", "entity": "sensor.plant_load", "name": "Inverters",
                               "show_name": True, "color": "blue"},
                              {"type": "entity", "entity": "sensor.plant_total_load", "name": "Total load",
                               "show_name": True, "color": "indigo"}],
                 "sections": [
+                    {"type": "grid",
+                     "column_span": 3,
+                     "cards": [{"type": "markdown", "grid_options": {"columns": "full"},
+                                "content": SHEDDING_BANNER.replace("LINE", "Jendele (Chwaka) line")
+                                                          .replace("PAGE", SHEDDING_PAGE)}]},
                     {"type": "grid",
                      "column_span": 3,
                      "visibility": [{"condition": "state", "entity": "sensor.plant_status", "state_not": "OK"}],

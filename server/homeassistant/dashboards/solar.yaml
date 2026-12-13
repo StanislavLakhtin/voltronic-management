@@ -89,14 +89,30 @@ views:
         name: Grid
       - type: entity
         entity: sensor.zeco_load_shedding
-        color: red
+        name: "Load shedding"
+        show_name: true
         show_state: true
+        tap_action:
+          action: url
+          url_path: https://www.zanzibarpowerplanning.com/
+        color: red
         visibility:
           - condition: state
             entity: binary_sensor.zeco_load_shedding_now
             state: "on"
-        show_name: true
+      - type: entity
+        entity: sensor.zeco_load_shedding
         name: "Load shedding"
+        show_name: true
+        show_state: true
+        tap_action:
+          action: url
+          url_path: https://www.zanzibarpowerplanning.com/
+        color: grey
+        visibility:
+          - condition: state
+            entity: binary_sensor.zeco_load_shedding_now
+            state_not: "on"
       - type: entity
         entity: sensor.plant_load
         name: Inverters
@@ -108,6 +124,27 @@ views:
         show_name: true
         color: indigo
     sections:
+      - type: grid
+        column_span: 3
+        cards:
+          - type: markdown
+            grid_options:
+              columns: full
+            content: |-
+              {%- from 'solar.jinja' import duration %}
+              {%- set on = is_state('binary_sensor.zeco_load_shedding_now', 'on') %}
+              {%- set start = states('sensor.zeco_load_shedding_starts') | as_datetime(none) %}
+              {%- set end = states('sensor.zeco_load_shedding_ends') | as_datetime(none) %}
+              {%- set hours = (start - now()).total_seconds() / 3600 if start else none %}
+              <ha-alert alert-type="{{ 'error' if on else 'warning' if hours is not none and hours < 12 else 'info' }}" title="Load shedding · Jendele (Chwaka) line">
+              {%- if has_value('sensor.zeco_load_shedding') %}
+              <b>{{ states('sensor.zeco_load_shedding') }}</b>
+              {%- if on and end and end > now() %} · power back in {{ duration((end - now()).total_seconds() / 3600) }}
+              {%- elif not on and hours is not none %} · in {{ duration(hours) }}{% endif %}
+              {%- else %}<b>No news from the schedule site</b>{% endif %}<br>
+              <a href="https://www.zanzibarpowerplanning.com/" target="_blank" rel="noopener noreferrer">Open the schedule on Zanzibar Power Planner</a>
+              <sub> · a community reading of ZECO's WhatsApp groups, not ZECO's own</sub>
+              </ha-alert>
       - type: grid
         column_span: 3
         visibility:
@@ -171,26 +208,6 @@ views:
                     state_not:
                       - "On"
                       - "No power"
-              - type: entity
-                entity: sensor.zeco_load_shedding
-                color: red
-                show_state: true
-                visibility:
-                  - condition: state
-                    entity: binary_sensor.zeco_load_shedding_now
-                    state: "on"
-                show_name: true
-                name: "Load shedding"
-              - type: entity
-                entity: sensor.zeco_load_shedding
-                color: grey
-                show_state: true
-                visibility:
-                  - condition: state
-                    entity: binary_sensor.zeco_load_shedding_now
-                    state_not: "on"
-                show_name: true
-                name: "Load shedding"
           - type: markdown
             grid_options:
               columns: full
