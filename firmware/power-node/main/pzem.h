@@ -31,3 +31,18 @@ typedef struct {
 } pzem_reading_t;
 
 void pzem_decode(const uint16_t registers[PZEM_REGISTERS], pzem_reading_t *reading);
+
+/* The module's largest power: 100 A at 260 V. */
+#define PZEM_MAX_POWER_W 26000.0
+
+/*
+ * Whether `after` can be the module's answer `seconds` after `before`.
+ *
+ * A PZEM whose line has just come back sometimes answers with a good CRC and
+ * nonsense inside: on 13 December L2 came back at 07:37 and an answer a
+ * moment later gave 2 147 528 248 Wh instead of 43 576, 1.2 A at a power
+ * factor of 0.41; ten seconds later all was right again. Its energy counter is
+ * the one field that every next answer is bound by: it never goes back, and it
+ * grows no faster than PZEM_MAX_POWER_W allows, counted in whole Wh.
+ */
+bool pzem_follows(const pzem_reading_t *before, const pzem_reading_t *after, double seconds);

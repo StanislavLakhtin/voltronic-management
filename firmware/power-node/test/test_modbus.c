@@ -92,6 +92,25 @@ int main(void)
     CHECK(modbus_parse_read(refused, sizeof refused, 0x02, got, PZEM_REGISTERS, &exception) == MODBUS_EXCEPTION);
     CHECK(exception == 0x02);
 
+    /* The energy counter: what L2 said on 13 December, one answer a second apart. */
+    pzem_reading_t before = {.energy_wh = 43576}, after = before;
+    CHECK(pzem_follows(&before, &after, 1.0));                    /* no load, nothing counted */
+    after.energy_wh = 43576 + 7;
+    CHECK(pzem_follows(&before, &after, 1.0));                    /* 26 kW for a second is 7.2 Wh */
+    after.energy_wh = 43576 + 1;
+    CHECK(pzem_follows(&before, &after, 0.01));                   /* a whole Wh may tick over at any moment */
+    after.energy_wh = 43576 + 9;
+    CHECK(!pzem_follows(&before, &after, 1.0));                   /* faster than the module can count */
+    CHECK(pzem_follows(&before, &after, 3600.0 / 26000 * 9));
+    after.energy_wh = 2147528248u;
+    CHECK(!pzem_follows(&before, &after, 3.0));                   /* the nonsense itself */
+    CHECK(!pzem_follows(&after, &before, 10.0));                  /* and back: the counter never goes back */
+    after.energy_wh = 43575;
+    CHECK(!pzem_follows(&before, &after, 1.0));
+    after.energy_wh = 43576 + 26000;
+    CHECK(pzem_follows(&before, &after, 3600.0));                 /* a full hour at full power */
+    CHECK(pzem_follows(&before, &after, 7200.0));                 /* silence in between: the bound only grows */
+
     printf(failures ? "%d failed\n" : "all passed\n", failures);
     return failures != 0;
 }

@@ -213,6 +213,9 @@ static void bench_failure(size_t i, const sample_t *s)
 typedef struct {
     line_state_t state;
     window_t window;
+    bool has_last;
+    pzem_reading_t last;   /* the module's previous answer, credible or not */
+    int64_t last_us;
 } aggregate_t;
 
 static aggregate_t aggregate[LINES_MAX];
@@ -240,6 +243,24 @@ static void take_sample(const sample_t *s)
     bool first = a->state.condition == LINE_LOST || a->state.condition == LINE_UNKNOWN;
     if (answered) {
         bench_answer(i, s);
+        /*
+         * An answer counts only if it can follow the one before it. Nonsense
+         * says nothing about the voltage either, so it is dropped whole. The
+         * very first answer after start has nothing to follow and waits for
+         * the next; after nonsense the next honest answer is lost the same way.
+         */
+        double seconds = (s->at_us - a->last_us) / 1e6;
+        bool credible = a->has_last && pzem_follows(&a->last, &s->reading, seconds);
+        if (a->has_last && !credible) {
+            ESP_LOGW(TAG, "%s: energy %lu Wh after %lu Wh %.1f s before: answer not counted", lines[i].name,
+                     (unsigned long)s->reading.energy_wh, (unsigned long)a->last.energy_wh, seconds);
+        }
+        a->has_last = true;
+        a->last = s->reading;
+        a->last_us = s->at_us;
+        if (!credible) {
+            return;
+        }
         if (!first) {
             window_add(&a->window, &s->reading);
         }
