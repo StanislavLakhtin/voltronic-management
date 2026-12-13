@@ -1,0 +1,7 @@
+# Written by tools/ha_config.py: change the script and run it again, not this file.
+Solar tables:
+  markdown-table-border-style: "none none solid none"
+  markdown-table-border-width: "0 0 1px 0"
+  markdown-table-border-color: "var(--divider-color)"
+  markdown-table-padding-block: "0.5em"
+  markdown-table-padding-inline: "0.45em"

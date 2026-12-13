@@ -5,7 +5,7 @@
 #   python3 tools/ha_config.py          # after changing the groups
 #   tools/ha_deploy.sh 192.168.6.40 [ssh user@host]
 #
-# Copies configuration.yaml, packages/, dashboards/ and custom_templates/ from
+# Copies configuration.yaml, packages/, dashboards/, themes/ and custom_templates/ from
 # server/homeassistant into /opt/homeassistant/config, and energy.json into the
 # energy dashboard's settings. The first run keeps the server's own
 # configuration.yaml and energy settings as *.before-solar.
@@ -15,7 +15,7 @@ server=${1:?usage: tools/ha_deploy.sh <server address> [ssh user@host]}
 ssh_target=${2:-$server}
 cd "$(dirname "$0")/../server/homeassistant"
 
-files="configuration.yaml packages/solar.yaml dashboards/solar.yaml custom_templates/solar.jinja"
+files="configuration.yaml packages/solar.yaml dashboards/solar.yaml themes/solar.yaml custom_templates/solar.jinja"
 staging=/tmp/solar-homeassistant
 config=/opt/homeassistant/config
 

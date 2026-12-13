@@ -6,8 +6,9 @@ same sensors and cards repeat for each group: they are written here once.
 
     python3 tools/ha_config.py
 
-writes server/homeassistant/packages/solar.yaml and
-server/homeassistant/dashboards/solar.yaml; server/README.md tells how to put
+writes server/homeassistant/packages/solar.yaml,
+server/homeassistant/dashboards/solar.yaml and the table theme in
+server/homeassistant/themes/solar.yaml; server/README.md tells how to put
 them on the server. Run it again when a group is added or renamed.
 """
 
@@ -412,6 +413,28 @@ def tile(entity, name, color, **extra):
     return {"type": "tile", "entity": entity, "name": name, "color": color, **extra}
 
 
+# The tables are markdown, and Home Assistant draws them from these variables of its own. A
+# theme that sets only them leaves every colour to the user's theme: on the table cards it
+# drops the grid of cell borders for a hairline under each row and gives the numbers room.
+TABLE_THEME = "Solar tables"
+TABLE_STYLE = {
+    "markdown-table-border-style": "none none solid none",
+    "markdown-table-border-width": "0 0 1px 0",
+    "markdown-table-border-color": "var(--divider-color)",
+    "markdown-table-padding-block": "0.5em",
+    "markdown-table-padding-inline": "0.45em",
+}
+
+
+def nbsp(text):
+    """A row's name on one line: on a phone "Group 1" broke after "Group"."""
+    return text.replace(" ", "&nbsp;")
+
+
+def table(content, columns):
+    return {"type": "markdown", "theme": TABLE_THEME, "content": content, "grid_options": {"columns": columns}}
+
+
 # Numbers only, each unit under its column's name: three groups side by side leave each table
 # little room, and "294 V" broke over two lines. No load in %: it is Out over the inverter's rating. An off value is coloured instead of carrying
 # a sign: PV amber behind its neighbours, red cut off or too high; today's energy amber below
@@ -440,6 +463,7 @@ INVERTER_TABLE = """\
 
 # The grid input, a line per row. A line that is off is coloured: red without voltage or below
 # the low limit, amber above the high one. Today is the line's own meter since midnight.
+# A word joiner after the dash keeps "162–166" on one line on a phone.
 GRID_TABLE = """\
 {%- set colour = {'low': '#c62828', 'lost': '#c62828', 'high': '#e65100'} %}
 {%- macro n(id, digits=0, scale=1) -%}
@@ -447,7 +471,7 @@ GRID_TABLE = """\
 {{ '—' if v is none else v if digits else v | int }}
 {%- endmacro %}
 {%- set ns = namespace(amps=0, watts=0, wh=0) %}
-| | Condition | Voltage<br><sub>V</sub> | Min – max<br><sub>V</sub> | Current<br><sub>A</sub> | Power<br><sub>kW</sub> | Power factor | Frequency<br><sub>Hz</sub> | Today<br><sub>kWh</sub> |
+| | Condition | Voltage<br><sub>V</sub> | Min–max<br><sub>V</sub> | Current<br><sub>A</sub> | Power<br><sub>kW</sub> | Power factor | Frequency<br><sub>Hz</sub> | Today<br><sub>kWh</sub> |
 |:--|:--|--:|--:|--:|--:|--:|--:|--:|
 {%- for line in LINES %}
 {%- set e = 'sensor.NODE_' ~ line %}
@@ -456,7 +480,7 @@ GRID_TABLE = """\
 {%- set ns.amps = ns.amps + states(e ~ '_current') | float(0) %}
 {%- set ns.watts = ns.watts + states(e ~ '_power') | float(0) %}
 {%- set ns.wh = ns.wh + states(today) | float(0) %}
-| **{{ line | upper }}** | {{ ('<font color="' ~ colour[c] ~ '"><b>' ~ c ~ '</b></font>') if c in colour else c }} | {{ n(e ~ '_voltage') }} | {{ n(e ~ '_voltage_min') }} – {{ n(e ~ '_voltage_max') }} | {{ n(e ~ '_current', 1) }} | {{ n(e ~ '_power', 2, 1000) }} | {{ n(e ~ '_power_factor', 2) }} | {{ n(e ~ '_frequency', 1) }} | {{ n(today, 1, 1000) }} |
+| **{{ line | upper }}** | {{ ('<font color="' ~ colour[c] ~ '"><b>' ~ c ~ '</b></font>') if c in colour else c }} | {{ n(e ~ '_voltage') }} | {{ n(e ~ '_voltage_min') }}–⁠{{ n(e ~ '_voltage_max') }} | {{ n(e ~ '_current', 1) }} | {{ n(e ~ '_power', 2, 1000) }} | {{ n(e ~ '_power_factor', 2) }} | {{ n(e ~ '_frequency', 1) }} | {{ n(today, 1, 1000) }} |
 {%- endfor %}
 | **All** | | | | {{ ns.amps | round(1) }} | {{ (ns.watts / 1000) | round(2) }} | | | {{ (ns.wh / 1000) | round(1) }} |"""
 
@@ -473,9 +497,9 @@ def energy_table(groups, grid):
             entity = today(slug(f"{g.title} {name}"))
             sums[name].append(entity)
             cells.append(f"{{{{ total(['{entity}']) }}}}")
-        rows.append(f"| **{g.title}** | " + " | ".join(cells) + " |")
+        rows.append(f"| **{nbsp(g.title)}** | " + " | ".join(cells) + " |")
     grid_lines = [today(slug(f"{grid.title} {line}")) for line in LINES]
-    rows.append(f"| **{grid.title}** | | | | {{{{ total({grid_lines!r}) }}}} |")
+    rows.append(f"| **{nbsp(grid.title)}** | | | | {{{{ total({grid_lines!r}) }}}} |")
     total = " | ".join(f"{{{{ total({sums[name]!r}) }}}}" for name, _ in DAILY[:3])
     rows.append(f"| **All** | {total} | **{{{{ total({sums['load'] + grid_lines!r}) }}}}** |")
     return "\n".join([
@@ -500,7 +524,7 @@ def energy_section(groups, grid):
         "column_span": 3,
         "cards": [
             {"type": "heading", "heading": "Energy today", "icon": "mdi:chart-box-outline"},
-            {"type": "markdown", "content": energy_table(groups, grid), "grid_options": {"columns": "full"}},
+            table(energy_table(groups, grid), "full"),
         ],
     }
 
@@ -554,8 +578,7 @@ def group_section(g):
             {"type": "markdown", "grid_options": {"columns": 12},
              "content": "{% from 'solar.jinja' import battery_forecast %}"
                         f"{{{{ battery_forecast('{g.id}', {CUT_OFF}, {BATTERY_KWH}) }}}}"},
-            {"type": "markdown", "content": INVERTER_TABLE.replace("NODE", g.node).replace("GROUP", g.id).replace("SHORTFALL", str(SHORTFALL)),
-             "grid_options": {"columns": 12}},
+            table(INVERTER_TABLE.replace("NODE", g.node).replace("GROUP", g.id).replace("SHORTFALL", str(SHORTFALL)), 12),
         ],
     }
 
@@ -597,9 +620,8 @@ def grid_section(grid):
         "cards": [
             {"type": "heading", "heading": grid.title, "icon": "mdi:transmission-tower",
              "badges": grid_badges({"show_state": True})},
-            {"type": "markdown", "grid_options": {"columns": "full"},
-             "content": GRID_TABLE.replace("NODE", grid.node).replace("METER", slug(grid.title))
-                                  .replace("LINES", repr(list(LINES)))},
+            table(GRID_TABLE.replace("NODE", grid.node).replace("METER", slug(grid.title))
+                            .replace("LINES", repr(list(LINES))), "full"),
         ],
     }
 
@@ -802,6 +824,7 @@ def main():
            "rest": shedding(SHEDDING_LINE)})
     write_json(ROOT / "energy.json", energy_prefs(groups, grid))
     write(ROOT / "dashboards" / "solar.yaml", dashboard(groups, grid))
+    write(ROOT / "themes" / "solar.yaml", {TABLE_THEME: TABLE_STYLE})
 
 
 if __name__ == "__main__":

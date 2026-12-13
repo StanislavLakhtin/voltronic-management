@@ -209,8 +209,7 @@ views:
                       - "On"
                       - "No power"
           - type: markdown
-            grid_options:
-              columns: full
+            theme: "Solar tables"
             content: |-
               {%- set colour = {'low': '#c62828', 'lost': '#c62828', 'high': '#e65100'} %}
               {%- macro n(id, digits=0, scale=1) -%}
@@ -218,7 +217,7 @@ views:
               {{ '—' if v is none else v if digits else v | int }}
               {%- endmacro %}
               {%- set ns = namespace(amps=0, watts=0, wh=0) %}
-              | | Condition | Voltage<br><sub>V</sub> | Min – max<br><sub>V</sub> | Current<br><sub>A</sub> | Power<br><sub>kW</sub> | Power factor | Frequency<br><sub>Hz</sub> | Today<br><sub>kWh</sub> |
+              | | Condition | Voltage<br><sub>V</sub> | Min–max<br><sub>V</sub> | Current<br><sub>A</sub> | Power<br><sub>kW</sub> | Power factor | Frequency<br><sub>Hz</sub> | Today<br><sub>kWh</sub> |
               |:--|:--|--:|--:|--:|--:|--:|--:|--:|
               {%- for line in ['l1', 'l2', 'l3'] %}
               {%- set e = 'sensor.power_node_1_' ~ line %}
@@ -227,9 +226,11 @@ views:
               {%- set ns.amps = ns.amps + states(e ~ '_current') | float(0) %}
               {%- set ns.watts = ns.watts + states(e ~ '_power') | float(0) %}
               {%- set ns.wh = ns.wh + states(today) | float(0) %}
-              | **{{ line | upper }}** | {{ ('<font color="' ~ colour[c] ~ '"><b>' ~ c ~ '</b></font>') if c in colour else c }} | {{ n(e ~ '_voltage') }} | {{ n(e ~ '_voltage_min') }} – {{ n(e ~ '_voltage_max') }} | {{ n(e ~ '_current', 1) }} | {{ n(e ~ '_power', 2, 1000) }} | {{ n(e ~ '_power_factor', 2) }} | {{ n(e ~ '_frequency', 1) }} | {{ n(today, 1, 1000) }} |
+              | **{{ line | upper }}** | {{ ('<font color="' ~ colour[c] ~ '"><b>' ~ c ~ '</b></font>') if c in colour else c }} | {{ n(e ~ '_voltage') }} | {{ n(e ~ '_voltage_min') }}–⁠{{ n(e ~ '_voltage_max') }} | {{ n(e ~ '_current', 1) }} | {{ n(e ~ '_power', 2, 1000) }} | {{ n(e ~ '_power_factor', 2) }} | {{ n(e ~ '_frequency', 1) }} | {{ n(today, 1, 1000) }} |
               {%- endfor %}
               | **All** | | | | {{ ns.amps | round(1) }} | {{ (ns.watts / 1000) | round(2) }} | | | {{ (ns.wh / 1000) | round(1) }} |
+            grid_options:
+              columns: full
       - type: grid
         column_span: 3
         cards:
@@ -237,14 +238,15 @@ views:
             heading: "Energy today"
             icon: mdi:chart-box-outline
           - type: markdown
+            theme: "Solar tables"
             content: |-
               {%- macro total(ids) -%}{%- set ns = namespace(kwh=0, any=false) -%}{%- for id in ids if has_value(id) -%}{%- set ns.kwh = ns.kwh + states(id) | float / (1000 if state_attr(id, 'unit_of_measurement') == 'Wh' else 1) -%}{%- set ns.any = true -%}{%- endfor -%}{{ ns.kwh | round(1) if ns.any else '—' }}{%- endmacro %}
               | | Solar<br><sub>kWh</sub> | Battery gave<br><sub>kWh</sub> | Battery took<br><sub>kWh</sub> | Load<br><sub>kWh</sub> |
               |:--|--:|--:|--:|--:|
-              | **Group 1** | {{ total(['sensor.group_1_solar_today']) }} | {{ total(['sensor.group_1_battery_out_today']) }} | {{ total(['sensor.group_1_battery_in_today']) }} | {{ total(['sensor.group_1_load_today']) }} |
-              | **Group 2** | {{ total(['sensor.group_2_solar_today']) }} | {{ total(['sensor.group_2_battery_out_today']) }} | {{ total(['sensor.group_2_battery_in_today']) }} | {{ total(['sensor.group_2_load_today']) }} |
-              | **Group 3** | {{ total(['sensor.group_3_solar_today']) }} | {{ total(['sensor.group_3_battery_out_today']) }} | {{ total(['sensor.group_3_battery_in_today']) }} | {{ total(['sensor.group_3_load_today']) }} |
-              | **ZECO grid** | | | | {{ total(['sensor.zeco_grid_l1_today', 'sensor.zeco_grid_l2_today', 'sensor.zeco_grid_l3_today']) }} |
+              | **Group&nbsp;1** | {{ total(['sensor.group_1_solar_today']) }} | {{ total(['sensor.group_1_battery_out_today']) }} | {{ total(['sensor.group_1_battery_in_today']) }} | {{ total(['sensor.group_1_load_today']) }} |
+              | **Group&nbsp;2** | {{ total(['sensor.group_2_solar_today']) }} | {{ total(['sensor.group_2_battery_out_today']) }} | {{ total(['sensor.group_2_battery_in_today']) }} | {{ total(['sensor.group_2_load_today']) }} |
+              | **Group&nbsp;3** | {{ total(['sensor.group_3_solar_today']) }} | {{ total(['sensor.group_3_battery_out_today']) }} | {{ total(['sensor.group_3_battery_in_today']) }} | {{ total(['sensor.group_3_load_today']) }} |
+              | **ZECO&nbsp;grid** | | | | {{ total(['sensor.zeco_grid_l1_today', 'sensor.zeco_grid_l2_today', 'sensor.zeco_grid_l3_today']) }} |
               | **All** | {{ total(['sensor.group_1_solar_today', 'sensor.group_2_solar_today', 'sensor.group_3_solar_today']) }} | {{ total(['sensor.group_1_battery_out_today', 'sensor.group_2_battery_out_today', 'sensor.group_3_battery_out_today']) }} | {{ total(['sensor.group_1_battery_in_today', 'sensor.group_2_battery_in_today', 'sensor.group_3_battery_in_today']) }} | **{{ total(['sensor.group_1_load_today', 'sensor.group_2_load_today', 'sensor.group_3_load_today', 'sensor.zeco_grid_l1_today', 'sensor.zeco_grid_l2_today', 'sensor.zeco_grid_l3_today']) }}** |
 
               <sub>Since midnight. Load of a group is its rooms behind the inverters; ZECO grid is the rooms on the grid behind the stabilizers; All is the whole hotel.</sub>
@@ -322,6 +324,7 @@ views:
             content: >-
               {% from 'solar.jinja' import battery_forecast %}{{ battery_forecast('group_1', 30, 30.0) }}
           - type: markdown
+            theme: "Solar tables"
             content: |-
               {%- from 'solar.jinja' import pv_issue %}
               {%- set colour = {'Alarm': '#c62828', 'Warning': '#e65100'} %}
@@ -417,6 +420,7 @@ views:
             content: >-
               {% from 'solar.jinja' import battery_forecast %}{{ battery_forecast('group_2', 30, 30.0) }}
           - type: markdown
+            theme: "Solar tables"
             content: |-
               {%- from 'solar.jinja' import pv_issue %}
               {%- set colour = {'Alarm': '#c62828', 'Warning': '#e65100'} %}
@@ -512,6 +516,7 @@ views:
             content: >-
               {% from 'solar.jinja' import battery_forecast %}{{ battery_forecast('group_3', 30, 30.0) }}
           - type: markdown
+            theme: "Solar tables"
             content: |-
               {%- from 'solar.jinja' import pv_issue %}
               {%- set colour = {'Alarm': '#c62828', 'Warning': '#e65100'} %}
