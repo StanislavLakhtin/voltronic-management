@@ -395,6 +395,15 @@ def shedding(line):
     }]
 
 
+def shedding_level():
+    """Alarm while the hotel's line is off, Warning while its next window is less than 12 hours off,
+    else OK: which of the banner's cards is shown."""
+    return {"name": "ZECO load shedding level", "unique_id": "zeco_load_shedding_level", "icon": "mdi:calendar-alert",
+            "state": "{%- set start = states('sensor.zeco_load_shedding_starts') | as_datetime(none) %}"
+                     "{{ 'Alarm' if is_state('binary_sensor.zeco_load_shedding_now', 'on')"
+                     " else 'Warning' if start and start - now() < timedelta(hours=12) else 'OK' }}"}
+
+
 # ---------------------------------------------------------------- dashboard
 
 def status_badges(entity, kind):
@@ -424,6 +433,32 @@ TABLE_STYLE = {
     "markdown-table-padding-block": "0.5em",
     "markdown-table-padding-inline": "0.45em",
 }
+
+
+# A card cannot change its colour by itself, as a badge cannot: an alert is one card per level, each
+# shown only in its own level and drawn in its own theme. The card itself is the alert, tinted the way
+# Home Assistant tints its own: so it keeps its neighbours' shadow, and no padded rim frames a box inside.
+ALERT_KINDS = {"Alarm": ("error", "mdi:alert-circle-outline"),
+               "Warning": ("warning", "mdi:alert-outline"),
+               "OK": ("info", "mdi:information-outline")}
+
+
+def alert_theme(kind):
+    return f"Solar {kind}"
+
+
+ALERT_STYLES = {alert_theme(kind): {
+    "ha-card-background": f"color-mix(in srgb, var(--{kind}-color) 12%, var(--card-background-color))",
+    "icon-primary-color": f"var(--{kind}-color)",
+} for kind, _ in ALERT_KINDS.values()}
+
+
+def alert_cards(entity, content, levels=("Alarm", "Warning")):
+    """One markdown card for each of the entity's levels, shown only in it; ICON in content is its icon."""
+    return [{"type": "markdown", "theme": alert_theme(kind), "grid_options": {"columns": "full"},
+             "content": content.replace("ICON", f'<ha-icon icon="{icon}"></ha-icon>'),
+             "visibility": [{"condition": "state", "entity": entity, "state": level}]}
+            for level, (kind, icon) in ALERT_KINDS.items() if level in levels]
 
 
 def nbsp(text):
@@ -529,34 +564,31 @@ def energy_section(groups, grid):
     }
 
 
-# Load shedding on the hotel's line, across the page: red while it is on, amber while the next
-# window is less than 12 hours off, blue when nothing is near; with how long is left and a link
-# to the site, which says it is a community reading of ZECO's groups and not ZECO's own word.
+# Load shedding on the hotel's line, across the page, in the colour of its level (red while it is
+# on, amber while the next window is less than 12 hours off, blue when nothing is near); with how
+# long is left and a link to the site, which says it is a community reading of ZECO's groups and
+# not ZECO's own word.
 SHEDDING_BANNER = """\
 {%- from 'solar.jinja' import duration %}
 {%- set on = is_state('binary_sensor.zeco_load_shedding_now', 'on') %}
 {%- set start = states('sensor.zeco_load_shedding_starts') | as_datetime(none) %}
 {%- set end = states('sensor.zeco_load_shedding_ends') | as_datetime(none) %}
 {%- set hours = (start - now()).total_seconds() / 3600 if start else none %}
-<ha-alert alert-type="{{ 'error' if on else 'warning' if hours is not none and hours < 12 else 'info' }}" title="Load shedding · LINE">
+ICON <b>Load shedding · LINE</b><br>
 {%- if has_value('sensor.zeco_load_shedding') %}
 <b>{{ states('sensor.zeco_load_shedding') }}</b>
 {%- if on and end and end > now() %} · power back in {{ duration((end - now()).total_seconds() / 3600) }}
 {%- elif not on and hours is not none %} · in {{ duration(hours) }}{% endif %}
 {%- else %}<b>No news from the schedule site</b>{% endif %}<br>
 <a href="PAGE" target="_blank" rel="noopener noreferrer">Open the schedule on Zanzibar Power Planner</a>
-<sub> · a community reading of ZECO's WhatsApp groups, not ZECO's own</sub>
-</ha-alert>"""
+<sub> · a community reading of ZECO's WhatsApp groups, not ZECO's own</sub>"""
 
 
-# One box per group, one line per complaint, alarms in bold: compact even when many inverters complain.
-ALERTS = """\
-{%- for g in (state_attr('sensor.plant_status', 'issues') or []) | groupby('group') %}
-{%- set alarm = g.list | selectattr('level', 'eq', 'Alarm') | list | count > 0 %}
-<ha-alert alert-type="{{ 'error' if alarm else 'warning' }}" title="{{ g.grouper }}">
-{%- for issue in g.list %}{{ '<b>' if issue.level == 'Alarm' }}{{ issue.text }}{{ '</b>' if issue.level == 'Alarm' }}{{ '<br>' if not loop.last }}{% endfor -%}
-</ha-alert>
-{%- endfor %}"""
+# One alert per group, one line per complaint, alarms in bold: compact even when many inverters complain.
+GROUP_ALERT = """\
+ICON <b>TITLE</b>
+{%- for issue in state_attr('STATUS', 'issues') or [] %}<br>
+{{- '<b>' if issue.level == 'Alarm' }}{{ issue.text }}{{ '</b>' if issue.level == 'Alarm' }}{% endfor %}"""
 
 
 def group_section(g):
@@ -702,14 +734,15 @@ def dashboard(groups, grid):
                 "sections": [
                     {"type": "grid",
                      "column_span": 3,
-                     "cards": [{"type": "markdown", "grid_options": {"columns": "full"},
-                                "content": SHEDDING_BANNER.replace("LINE", "Jendele (Chwaka) line")
-                                                          .replace("PAGE", SHEDDING_PAGE)}]},
+                     "cards": alert_cards("sensor.zeco_load_shedding_level",
+                                          SHEDDING_BANNER.replace("LINE", "Jendele (Chwaka) line")
+                                                         .replace("PAGE", SHEDDING_PAGE), ALERT_KINDS)},
                     {"type": "grid",
                      "column_span": 3,
                      "visibility": [{"condition": "state", "entity": "sensor.plant_status", "state_not": "OK"}],
-                     "cards": [{"type": "heading", "heading": "Needs attention", "icon": "mdi:bell-alert"},
-                               {"type": "markdown", "content": ALERTS, "grid_options": {"columns": "full"}}]},
+                     "cards": [{"type": "heading", "heading": "Needs attention", "icon": "mdi:bell-alert"}]
+                              + [card for g in groups for card in alert_cards(
+                                  g.own("status"), GROUP_ALERT.replace("TITLE", g.title).replace("STATUS", g.own("status")))]},
                     grid_section(grid),
                     energy_section(groups, grid),
                 ] + [group_section(g) for g in groups],
@@ -816,7 +849,7 @@ def write(path, value):
 def main():
     groups = [Group(node, title) for node, title in GROUPS.items()]
     grid = Group(GRID_NODE, GRID_TITLE)
-    sensors = [s for g in groups for s in group_sensors(g)] + plant_sensors(groups, grid)
+    sensors = [s for g in groups for s in group_sensors(g)] + plant_sensors(groups, grid) + [shedding_level()]
     write(ROOT / "packages" / "solar.yaml",
           {"template": [{"sensor": sensors}] + [c(g) for g in groups for c in (battery_counter, solar_today)],
            "sensor": [s for g in groups for s in energy_sensors(g)],
@@ -824,7 +857,7 @@ def main():
            "rest": shedding(SHEDDING_LINE)})
     write_json(ROOT / "energy.json", energy_prefs(groups, grid))
     write(ROOT / "dashboards" / "solar.yaml", dashboard(groups, grid))
-    write(ROOT / "themes" / "solar.yaml", {TABLE_THEME: TABLE_STYLE})
+    write(ROOT / "themes" / "solar.yaml", {TABLE_THEME: TABLE_STYLE, **ALERT_STYLES})
 
 
 if __name__ == "__main__":

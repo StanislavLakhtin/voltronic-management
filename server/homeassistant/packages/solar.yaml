@@ -301,6 +301,11 @@ template:
           {{ 'mdi:transmission-tower-off' if this.state == 'No power' else 'mdi:transmission-tower' }}
         state: >-
           {% set ns = namespace(on=[], off=[]) %}{% for line in ['l1', 'l2', 'l3'] %}{% if states('sensor.power_node_1_' ~ line ~ '_condition') in ['normal', 'low', 'high'] %}{% set ns.on = ns.on + [line | upper] %}{% else %}{% set ns.off = ns.off + [line | upper] %}{% endif %}{% endfor %}{{ 'No power' if not ns.on else (ns.off | join(', ') ~ ' lost') if ns.off else 'On' }}
+      - name: "ZECO load shedding level"
+        unique_id: zeco_load_shedding_level
+        icon: mdi:calendar-alert
+        state: >-
+          {%- set start = states('sensor.zeco_load_shedding_starts') | as_datetime(none) %}{{ 'Alarm' if is_state('binary_sensor.zeco_load_shedding_now', 'on') else 'Warning' if start and start - now() < timedelta(hours=12) else 'OK' }}
   - triggers:
       - trigger: time_pattern
         minutes: "/1"

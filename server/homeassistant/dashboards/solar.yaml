@@ -128,6 +128,7 @@ views:
         column_span: 3
         cards:
           - type: markdown
+            theme: "Solar error"
             grid_options:
               columns: full
             content: |-
@@ -136,7 +137,7 @@ views:
               {%- set start = states('sensor.zeco_load_shedding_starts') | as_datetime(none) %}
               {%- set end = states('sensor.zeco_load_shedding_ends') | as_datetime(none) %}
               {%- set hours = (start - now()).total_seconds() / 3600 if start else none %}
-              <ha-alert alert-type="{{ 'error' if on else 'warning' if hours is not none and hours < 12 else 'info' }}" title="Load shedding · Jendele (Chwaka) line">
+              <ha-icon icon="mdi:alert-circle-outline"></ha-icon> <b>Load shedding · Jendele (Chwaka) line</b><br>
               {%- if has_value('sensor.zeco_load_shedding') %}
               <b>{{ states('sensor.zeco_load_shedding') }}</b>
               {%- if on and end and end > now() %} · power back in {{ duration((end - now()).total_seconds() / 3600) }}
@@ -144,7 +145,54 @@ views:
               {%- else %}<b>No news from the schedule site</b>{% endif %}<br>
               <a href="https://www.zanzibarpowerplanning.com/" target="_blank" rel="noopener noreferrer">Open the schedule on Zanzibar Power Planner</a>
               <sub> · a community reading of ZECO's WhatsApp groups, not ZECO's own</sub>
-              </ha-alert>
+            visibility:
+              - condition: state
+                entity: sensor.zeco_load_shedding_level
+                state: Alarm
+          - type: markdown
+            theme: "Solar warning"
+            grid_options:
+              columns: full
+            content: |-
+              {%- from 'solar.jinja' import duration %}
+              {%- set on = is_state('binary_sensor.zeco_load_shedding_now', 'on') %}
+              {%- set start = states('sensor.zeco_load_shedding_starts') | as_datetime(none) %}
+              {%- set end = states('sensor.zeco_load_shedding_ends') | as_datetime(none) %}
+              {%- set hours = (start - now()).total_seconds() / 3600 if start else none %}
+              <ha-icon icon="mdi:alert-outline"></ha-icon> <b>Load shedding · Jendele (Chwaka) line</b><br>
+              {%- if has_value('sensor.zeco_load_shedding') %}
+              <b>{{ states('sensor.zeco_load_shedding') }}</b>
+              {%- if on and end and end > now() %} · power back in {{ duration((end - now()).total_seconds() / 3600) }}
+              {%- elif not on and hours is not none %} · in {{ duration(hours) }}{% endif %}
+              {%- else %}<b>No news from the schedule site</b>{% endif %}<br>
+              <a href="https://www.zanzibarpowerplanning.com/" target="_blank" rel="noopener noreferrer">Open the schedule on Zanzibar Power Planner</a>
+              <sub> · a community reading of ZECO's WhatsApp groups, not ZECO's own</sub>
+            visibility:
+              - condition: state
+                entity: sensor.zeco_load_shedding_level
+                state: Warning
+          - type: markdown
+            theme: "Solar info"
+            grid_options:
+              columns: full
+            content: |-
+              {%- from 'solar.jinja' import duration %}
+              {%- set on = is_state('binary_sensor.zeco_load_shedding_now', 'on') %}
+              {%- set start = states('sensor.zeco_load_shedding_starts') | as_datetime(none) %}
+              {%- set end = states('sensor.zeco_load_shedding_ends') | as_datetime(none) %}
+              {%- set hours = (start - now()).total_seconds() / 3600 if start else none %}
+              <ha-icon icon="mdi:information-outline"></ha-icon> <b>Load shedding · Jendele (Chwaka) line</b><br>
+              {%- if has_value('sensor.zeco_load_shedding') %}
+              <b>{{ states('sensor.zeco_load_shedding') }}</b>
+              {%- if on and end and end > now() %} · power back in {{ duration((end - now()).total_seconds() / 3600) }}
+              {%- elif not on and hours is not none %} · in {{ duration(hours) }}{% endif %}
+              {%- else %}<b>No news from the schedule site</b>{% endif %}<br>
+              <a href="https://www.zanzibarpowerplanning.com/" target="_blank" rel="noopener noreferrer">Open the schedule on Zanzibar Power Planner</a>
+              <sub> · a community reading of ZECO's WhatsApp groups, not ZECO's own</sub>
+            visibility:
+              - condition: state
+                entity: sensor.zeco_load_shedding_level
+                state: OK
       - type: grid
         column_span: 3
         visibility:
@@ -156,15 +204,77 @@ views:
             heading: "Needs attention"
             icon: mdi:bell-alert
           - type: markdown
-            content: |-
-              {%- for g in (state_attr('sensor.plant_status', 'issues') or []) | groupby('group') %}
-              {%- set alarm = g.list | selectattr('level', 'eq', 'Alarm') | list | count > 0 %}
-              <ha-alert alert-type="{{ 'error' if alarm else 'warning' }}" title="{{ g.grouper }}">
-              {%- for issue in g.list %}{{ '<b>' if issue.level == 'Alarm' }}{{ issue.text }}{{ '</b>' if issue.level == 'Alarm' }}{{ '<br>' if not loop.last }}{% endfor -%}
-              </ha-alert>
-              {%- endfor %}
+            theme: "Solar error"
             grid_options:
               columns: full
+            content: |-
+              <ha-icon icon="mdi:alert-circle-outline"></ha-icon> <b>Group 1</b>
+              {%- for issue in state_attr('sensor.group_1_status', 'issues') or [] %}<br>
+              {{- '<b>' if issue.level == 'Alarm' }}{{ issue.text }}{{ '</b>' if issue.level == 'Alarm' }}{% endfor %}
+            visibility:
+              - condition: state
+                entity: sensor.group_1_status
+                state: Alarm
+          - type: markdown
+            theme: "Solar warning"
+            grid_options:
+              columns: full
+            content: |-
+              <ha-icon icon="mdi:alert-outline"></ha-icon> <b>Group 1</b>
+              {%- for issue in state_attr('sensor.group_1_status', 'issues') or [] %}<br>
+              {{- '<b>' if issue.level == 'Alarm' }}{{ issue.text }}{{ '</b>' if issue.level == 'Alarm' }}{% endfor %}
+            visibility:
+              - condition: state
+                entity: sensor.group_1_status
+                state: Warning
+          - type: markdown
+            theme: "Solar error"
+            grid_options:
+              columns: full
+            content: |-
+              <ha-icon icon="mdi:alert-circle-outline"></ha-icon> <b>Group 2</b>
+              {%- for issue in state_attr('sensor.group_2_status', 'issues') or [] %}<br>
+              {{- '<b>' if issue.level == 'Alarm' }}{{ issue.text }}{{ '</b>' if issue.level == 'Alarm' }}{% endfor %}
+            visibility:
+              - condition: state
+                entity: sensor.group_2_status
+                state: Alarm
+          - type: markdown
+            theme: "Solar warning"
+            grid_options:
+              columns: full
+            content: |-
+              <ha-icon icon="mdi:alert-outline"></ha-icon> <b>Group 2</b>
+              {%- for issue in state_attr('sensor.group_2_status', 'issues') or [] %}<br>
+              {{- '<b>' if issue.level == 'Alarm' }}{{ issue.text }}{{ '</b>' if issue.level == 'Alarm' }}{% endfor %}
+            visibility:
+              - condition: state
+                entity: sensor.group_2_status
+                state: Warning
+          - type: markdown
+            theme: "Solar error"
+            grid_options:
+              columns: full
+            content: |-
+              <ha-icon icon="mdi:alert-circle-outline"></ha-icon> <b>Group 3</b>
+              {%- for issue in state_attr('sensor.group_3_status', 'issues') or [] %}<br>
+              {{- '<b>' if issue.level == 'Alarm' }}{{ issue.text }}{{ '</b>' if issue.level == 'Alarm' }}{% endfor %}
+            visibility:
+              - condition: state
+                entity: sensor.group_3_status
+                state: Alarm
+          - type: markdown
+            theme: "Solar warning"
+            grid_options:
+              columns: full
+            content: |-
+              <ha-icon icon="mdi:alert-outline"></ha-icon> <b>Group 3</b>
+              {%- for issue in state_attr('sensor.group_3_status', 'issues') or [] %}<br>
+              {{- '<b>' if issue.level == 'Alarm' }}{{ issue.text }}{{ '</b>' if issue.level == 'Alarm' }}{% endfor %}
+            visibility:
+              - condition: state
+                entity: sensor.group_3_status
+                state: Warning
       - type: grid
         column_span: 3
         cards:

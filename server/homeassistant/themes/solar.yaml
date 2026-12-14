@@ -5,3 +5,12 @@ Solar tables:
   markdown-table-border-color: "var(--divider-color)"
   markdown-table-padding-block: "0.5em"
   markdown-table-padding-inline: "0.45em"
+Solar error:
+  ha-card-background: "color-mix(in srgb, var(--error-color) 12%, var(--card-background-color))"
+  icon-primary-color: "var(--error-color)"
+Solar warning:
+  ha-card-background: "color-mix(in srgb, var(--warning-color) 12%, var(--card-background-color))"
+  icon-primary-color: "var(--warning-color)"
+Solar info:
+  ha-card-background: "color-mix(in srgb, var(--info-color) 12%, var(--card-background-color))"
+  icon-primary-color: "var(--info-color)"
