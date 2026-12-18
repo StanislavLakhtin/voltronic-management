@@ -10,7 +10,7 @@
       "stat_compensation": null,
       "entity_energy_price_export": null,
       "number_energy_price_export": null,
-      "stat_rate": "sensor.power_node_1_l1_power"
+      "stat_rate": "sensor.zeco_l1_supply_power"
     },
     {
       "type": "grid",
@@ -22,7 +22,7 @@
       "stat_compensation": null,
       "entity_energy_price_export": null,
       "number_energy_price_export": null,
-      "stat_rate": "sensor.power_node_1_l2_power"
+      "stat_rate": "sensor.zeco_l2_supply_power"
     },
     {
       "type": "grid",
@@ -34,7 +34,7 @@
       "stat_compensation": null,
       "entity_energy_price_export": null,
       "number_energy_price_export": null,
-      "stat_rate": "sensor.power_node_1_l3_power"
+      "stat_rate": "sensor.zeco_l3_supply_power"
     },
     {
       "type": "solar",
@@ -62,20 +62,32 @@
     },
     {
       "type": "battery",
-      "stat_energy_from": "sensor.group_1_battery_energy_out",
-      "stat_energy_to": "sensor.group_1_battery_energy_in",
+      "stat_energy_from_solar": "sensor.group_1_battery_energy_in",
+      "stat_energy_to_home": "sensor.group_1_battery_energy_out",
+      "power_config": {
+        "stat_rate_from_solar": "sensor.group_1_battery_charging",
+        "stat_rate_to_home": "sensor.group_1_battery_discharging"
+      },
       "stat_rate": "sensor.group_1_battery_power"
     },
     {
       "type": "battery",
-      "stat_energy_from": "sensor.group_2_battery_energy_out",
-      "stat_energy_to": "sensor.group_2_battery_energy_in",
+      "stat_energy_from_solar": "sensor.group_2_battery_energy_in",
+      "stat_energy_to_home": "sensor.group_2_battery_energy_out",
+      "power_config": {
+        "stat_rate_from_solar": "sensor.group_2_battery_charging",
+        "stat_rate_to_home": "sensor.group_2_battery_discharging"
+      },
       "stat_rate": "sensor.group_2_battery_power"
     },
     {
       "type": "battery",
-      "stat_energy_from": "sensor.group_3_battery_energy_out",
-      "stat_energy_to": "sensor.group_3_battery_energy_in",
+      "stat_energy_from_solar": "sensor.group_3_battery_energy_in",
+      "stat_energy_to_home": "sensor.group_3_battery_energy_out",
+      "power_config": {
+        "stat_rate_from_solar": "sensor.group_3_battery_charging",
+        "stat_rate_to_home": "sensor.group_3_battery_discharging"
+      },
       "stat_rate": "sensor.group_3_battery_power"
     }
   ],

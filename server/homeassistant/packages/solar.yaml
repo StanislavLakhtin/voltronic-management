@@ -275,6 +275,30 @@ template:
           {{ ['sensor.group_1_load', 'sensor.group_2_load', 'sensor.group_3_load'] | select('has_value') | map('states') | map('float') | sum | round(0) }}
         availability: >-
           {{ ['sensor.group_1_load', 'sensor.group_2_load', 'sensor.group_3_load'] | select('has_value') | list | count > 0 }}
+      - name: "ZECO L1 supply power"
+        unique_id: solar_grid_l1_supply_power
+        unit_of_measurement: W
+        device_class: power
+        state_class: measurement
+        icon: mdi:transmission-tower
+        state: >-
+          {{ states('sensor.power_node_1_l1_power') | float(0) | round(0) }}
+      - name: "ZECO L2 supply power"
+        unique_id: solar_grid_l2_supply_power
+        unit_of_measurement: W
+        device_class: power
+        state_class: measurement
+        icon: mdi:transmission-tower
+        state: >-
+          {{ states('sensor.power_node_1_l2_power') | float(0) | round(0) }}
+      - name: "ZECO L3 supply power"
+        unique_id: solar_grid_l3_supply_power
+        unit_of_measurement: W
+        device_class: power
+        state_class: measurement
+        icon: mdi:transmission-tower
+        state: >-
+          {{ states('sensor.power_node_1_l3_power') | float(0) | round(0) }}
       - name: "Plant grid power"
         unique_id: solar_plant_grid_power
         unit_of_measurement: W
@@ -282,9 +306,9 @@ template:
         state_class: measurement
         icon: mdi:transmission-tower
         state: >-
-          {{ ['sensor.power_node_1_l1_power', 'sensor.power_node_1_l2_power', 'sensor.power_node_1_l3_power'] | select('has_value') | map('states') | map('float') | sum | round(0) }}
+          {{ ['sensor.zeco_l1_supply_power', 'sensor.zeco_l2_supply_power', 'sensor.zeco_l3_supply_power'] | select('has_value') | map('states') | map('float') | sum | round(0) }}
         availability: >-
-          {{ ['sensor.power_node_1_l1_power', 'sensor.power_node_1_l2_power', 'sensor.power_node_1_l3_power'] | select('has_value') | list | count > 0 }}
+          {{ ['sensor.zeco_l1_supply_power', 'sensor.zeco_l2_supply_power', 'sensor.zeco_l3_supply_power'] | select('has_value') | list | count > 0 }}
       - name: "Plant total load"
         unique_id: solar_plant_total_load
         unit_of_measurement: W

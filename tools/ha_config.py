@@ -88,6 +88,22 @@ def any_value(entities):
     return f"{{{{ {entities} | select('has_value') | list | count > 0 }}}}"
 
 
+def supply_power(grid, line):
+    """What ZECO gives on one line, 0 while the line gives nothing. Each PZEM is fed by the
+    line it measures and falls silent with it, so its power goes unavailable exactly when
+    the true answer is 0 W; the energy dashboard then dropped the grid instead of showing it at 0."""
+    pzem = grid.line(line, "power")
+    return {
+        "name": f"ZECO {line.upper()} supply power",
+        "unique_id": f"solar_grid_{line}_supply_power",
+        "unit_of_measurement": "W",
+        "device_class": "power",
+        "state_class": "measurement",
+        "icon": "mdi:transmission-tower",
+        "state": f"{{{{ states('{pzem}') | float(0) | round(0) }}}}",
+    }
+
+
 def power_sensor(name, unique_id, entities, icon):
     return {
         "name": name,
@@ -335,8 +351,9 @@ def plant_sensors(groups, grid):
                      "[" + ", ".join(f"'{g.own('solar power')}'" for g in groups) + "]", "mdi:solar-power"),
         power_sensor("Plant load", "solar_plant_load",
                      "[" + ", ".join(f"'{g.own('load')}'" for g in groups) + "]", "mdi:home-lightning-bolt"),
+        *(supply_power(grid, line) for line in LINES),
         power_sensor("Plant grid power", "solar_plant_grid_power",
-                     "[" + ", ".join(f"'{grid.line(line, 'power')}'" for line in LINES) + "]",
+                     "[" + ", ".join(f"'sensor.zeco_{line}_supply_power'" for line in LINES) + "]",
                      "mdi:transmission-tower"),
         {
             # Everything the hotel draws: the groups' rooms behind the inverters and the
@@ -814,18 +831,27 @@ def energy_prefs(groups, grid):
     """What the energy dashboard shows, as its own settings: Home Assistant keeps them
     in .storage, not in YAML, so tools/ha_deploy.sh puts them there.
     ZECO as one grid connection per line, each with its own meter, so that one silent
-    PZEM leaves a gap and not a false reset of a summed counter. Solar and a battery
-    per group, and each group's rooms as one consumer: what is left of the house
-    total is the rooms on the grid behind the stabilizers, and the inverters' losses."""
+    PZEM leaves a gap and not a false reset of a summed counter; its power is 0 while
+    the line is off. Solar and a battery per group, and each group's rooms as one
+    consumer: what is left of the house total is the rooms on the grid behind the
+    stabilizers, and the inverters' losses. The battery is measured per direction,
+    charged by solar and giving to the house only: ZECO never reaches the inverters,
+    and from totals alone the dashboard drew ZECO charging the battery whenever
+    solar went to the rooms and the battery charged in the same hour."""
     forecast = ["01M8RS5R6XTM7K1YP7GWRR2DMG"]   # Forecast.Solar, set up by hand on the server
     solar = [{"type": "solar", "stat_energy_from": g.own("solar energy"), "stat_rate": g.own("solar power"),
               "config_entry_solar_forecast": forecast} for g in groups]
-    battery = [{"type": "battery", "stat_energy_from": g.own("battery energy out"),
-                "stat_energy_to": g.own("battery energy in"), "stat_rate": g.own("battery power")} for g in groups]
+    battery = [{"type": "battery",
+                "stat_energy_from_solar": g.own("battery energy in"), "stat_energy_to_home": g.own("battery energy out"),
+                "power_config": {"stat_rate_from_solar": g.own("battery charging"),
+                                 "stat_rate_to_home": g.own("battery discharging")},
+                # Home Assistant puts here a power it makes of power_config when the settings are
+                # saved in its own editor; tools/ha_deploy.sh writes them directly, so ours goes here.
+                "stat_rate": g.own("battery power")} for g in groups]
     mains = [{"type": "grid", "stat_energy_from": grid.line(line, "energy"), "stat_energy_to": None,
               "stat_cost": None, "entity_energy_price": None, "number_energy_price": None,
               "stat_compensation": None, "entity_energy_price_export": None, "number_energy_price_export": None,
-              "stat_rate": grid.line(line, "power")} for line in LINES]
+              "stat_rate": f"sensor.zeco_{line}_supply_power"} for line in LINES]
     return {
         "energy_sources": mains + solar + battery,
         "device_consumption": [{"stat_consumption": g.own("load energy"), "name": g.title,
