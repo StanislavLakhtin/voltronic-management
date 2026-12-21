@@ -14,6 +14,7 @@ them on the server. Run it again when a group is added or renamed.
 
 import json
 import re
+from itertools import combinations
 from pathlib import Path
 
 # Node name (as in nodes/*.csv) and the title the dashboard shows for its group.
@@ -28,6 +29,14 @@ PORTS = "abc"
 # The grid input from ZECO, before the stabilizers: a PZEM-004T on each line of the power node.
 GRID_NODE, GRID_TITLE = "power-node-1", "ZECO grid"
 LINES = ("l1", "l2", "l3")
+# On, No power, or which lines are lost: the plant badges and the voltage history show it.
+GRID_SUPPLY = "sensor.zeco_grid_supply"
+# Every state the supply can take. The history strip colours them by their place here,
+# through the chart palette in its order: blue, yellow, red, teal, purple, pink, brown,
+# light blue. On comes first for blue and No power third for red; the lost lines get the rest.
+SUPPLY_STATES = ["On", *(", ".join(lines).upper() + " lost"
+                         for n in range(1, len(LINES)) for lines in combinations(LINES, n))]
+SUPPLY_STATES.insert(2, "No power")
 
 # Planned load shedding on the hotel's ZECO line. Zanzibar Power Planner, a community
 # project and not ZECO's own, reads it from ZECO's WhatsApp groups; its page draws itself
@@ -374,6 +383,8 @@ def plant_sensors(groups, grid):
             "name": "ZECO grid supply",
             "unique_id": "solar_grid_supply",
             "icon": "{{ 'mdi:transmission-tower-off' if this.state == 'No power' else 'mdi:transmission-tower' }}",
+            "device_class": "enum",
+            "attributes": {"options": f"{{{{ {SUPPLY_STATES!r} }}}}"},
             "state": ("{% set ns = namespace(on=[], off=[]) %}"
                       f"{{% for line in {list(LINES)!r} %}}"
                       f"{{% if states('sensor.{grid.node}_' ~ line ~ '_condition') in ['normal', 'low', 'high'] %}}"
@@ -647,7 +658,7 @@ def shedding_badges():
 
 def grid_badges(kind):
     """The grid's power while it has some, else what is wrong: No power in red, lost lines in amber."""
-    supply = "sensor.zeco_grid_supply"
+    supply = GRID_SUPPLY
     return [
         {"type": "entity", "entity": "sensor.plant_grid_power", "color": "deep-purple",
          "visibility": [{"condition": "state", "entity": supply, "state": "On"}], **kind},
@@ -681,8 +692,11 @@ def grid_history_section(grid):
         "column_span": 3,
         "cards": [
             {"type": "heading", "heading": grid.title, "icon": "mdi:transmission-tower"},
+            # A text sensor in a history graph becomes a strip over the lines, on the same
+            # time axis: the gaps in the voltage get their reason, no power or lost lines.
             {"type": "history-graph", "title": "Voltage", "hours_to_show": 24,
-             "entities": [{"entity": grid.line(line, "voltage"), "name": line.upper()} for line in LINES],
+             "entities": [{"entity": GRID_SUPPLY, "name": "Supply"}]
+                         + [{"entity": grid.line(line, "voltage"), "name": line.upper()} for line in LINES],
              "grid_options": {"columns": "full"}},
             {"type": "history-graph", "title": "Power", "hours_to_show": 24,
              "entities": [{"entity": grid.line(line, "power"), "name": line.upper()} for line in LINES],

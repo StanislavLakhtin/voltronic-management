@@ -666,6 +666,8 @@ views:
             title: Voltage
             hours_to_show: 24
             entities:
+              - entity: sensor.zeco_grid_supply
+                name: Supply
               - entity: sensor.power_node_1_l1_voltage
                 name: L1
               - entity: sensor.power_node_1_l2_voltage

@@ -323,6 +323,10 @@ template:
         unique_id: solar_grid_supply
         icon: >-
           {{ 'mdi:transmission-tower-off' if this.state == 'No power' else 'mdi:transmission-tower' }}
+        device_class: enum
+        attributes:
+          options: >-
+            {{ ['On', 'L1 lost', 'No power', 'L2 lost', 'L3 lost', 'L1, L2 lost', 'L1, L3 lost', 'L2, L3 lost'] }}
         state: >-
           {% set ns = namespace(on=[], off=[]) %}{% for line in ['l1', 'l2', 'l3'] %}{% if states('sensor.power_node_1_' ~ line ~ '_condition') in ['normal', 'low', 'high'] %}{% set ns.on = ns.on + [line | upper] %}{% else %}{% set ns.off = ns.off + [line | upper] %}{% endif %}{% endfor %}{{ 'No power' if not ns.on else (ns.off | join(', ') ~ ' lost') if ns.off else 'On' }}
       - name: "ZECO load shedding level"
